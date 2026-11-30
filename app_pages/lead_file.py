@@ -2,12 +2,13 @@
 
 import streamlit as st
 
+import export
 import metrics
 import storage
 import ui
 
 offer = storage.load_offer()
-leads = [lead for lead in storage.list_leads() if metrics.has_started(lead)]
+leads = [lead for lead in ui.load_data()[0] if metrics.has_started(lead)]
 if not leads:
     st.info("No lead has chatted yet. Leads appear here after they send their first message.")
     st.stop()
@@ -24,7 +25,7 @@ with st.container(horizontal=True):
     st.badge(ui.nice_time(lead.call_time), icon=":material/event:", color="blue")
     st.badge(ui.OUTCOME_LABELS[lead.outcome], color="green" if lead.outcome == "closed" else "gray")
     if lead.is_sample:
-        st.badge("Sample lead (invented)", icon=":material/info:", color="orange")
+        st.badge("Sample lead", icon=":material/info:", color="orange")
 
 # ----- The result of the call (only for leads who have a call) -----
 if lead.call_time:
@@ -61,3 +62,6 @@ elif view == "Score":
     ui.show_score_cards(lead.score)
 else:
     ui.show_brief(lead, offer)
+    st.download_button("Download brief", export.brief_as_text(lead, offer), key="download_brief",
+                       file_name=f"brief-{lead.name.lower().replace(' ', '-')}.txt", icon=":material/download:",
+                       help="A plain-text copy to print or paste into an email.")

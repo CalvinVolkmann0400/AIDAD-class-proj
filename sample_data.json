@@ -1,6 +1,5 @@
 {
-  "note": "Invented sample leads. Chats, scores and briefs were produced by the real AI (Sam Rivera live in the app with gemini-3.6-flash, the rest by seed.py with gemini-3.5-flash-lite). Call outcomes and click counts are invented.",
-  "clicks_only": 22,
+  "note": "Sample leads for the dashboards. Their chats, scores and briefs were produced by the real AI (seed.py, then re-scored with the current prompts); call outcomes, dates and link clicks are made up.",
   "leads": [
     {
       "name": "Sam Rivera",
@@ -61,63 +60,64 @@
           {
             "name": "pain",
             "score": 5,
-            "reason": "The lead faces significant financial instability after losing two major clients.",
-            "quote": "I lost two big clients this spring and my income has been up and down ever since. I can't keep guessing where next month's rent comes from.",
+            "reason": "The lead clearly describes the specific and serious problem of lost clients and unpredictable income.",
+            "quote": "I lost two big clients this spring and my income has been up and down ever since.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 4,
-            "reason": "The lead wants to begin working on the issue within two weeks.",
-            "quote": "I'd want to start within the next two weeks. I can put in about five hours a week on top of client work.",
+            "reason": "The lead expresses a strong desire to start within the next two weeks.",
+            "quote": "I'd want to start within the next two weeks.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 5,
-            "reason": "The lead runs their business solo and holds full decision authority.",
-            "quote": "No, it's just me. I run the business on my own, so the decision is mine. Is there a refund if it doesn't work out?",
+            "reason": "The lead confirms they make business decisions entirely on their own.",
+            "quote": "No, it's just me.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "The lead is a solo practitioner seeking steady retainer clients which aligns with the program goal.",
-            "quote": "If I had three steady retainer clients by the end of the quarter, that would make it worth it. That would cover my basics every month.",
+            "reason": "As a solo consultant dealing with unsteady client income, the lead matches the exact target audience.",
+            "quote": "I run the business on my own, so the decision is mine.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 4,
-            "reason": "The lead has previously invested in a marketing course and clearly stated what outcome makes this program worth it.",
-            "quote": "I bought an online marketing course last year for about $500 but never finished it, and I've mostly relied on referrals. How much does your program cost?",
+            "reason": "The lead previously invested in solving the problem and explicitly stated what would make it worth it.",
+            "quote": "If I had three steady retainer clients by the end of the quarter, that would make it worth it.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 4,
-            "reason": "The lead is willing to dedicate five hours weekly to implement the program.",
-            "quote": "I'd want to start within the next two weeks. I can put in about five hours a week on top of client work.",
+            "reason": "The lead shows willingness to put in specific time on top of client work.",
+            "quote": "I can put in about five hours a week on top of client work.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Sam is a solo business owner seeking three steady retainer clients to establish predictable business income.",
-          "Lost two major clients this spring and needs a proactive way to get clients beyond relying solely on referrals.",
-          "Sole decision maker who wants to start within two weeks and can dedicate five hours a week."
+          "Sam is a solo consultant who lost two major clients this spring and needs steadier income.",
+          "Sam wants to start within the next two weeks and can dedicate about five hours a week.",
+          "Sam is ready to discuss the program and aims to secure three steady retainer clients."
         ],
         "key_quotes": [
-          "I lost two big clients this spring and my income has been up and down ever since. I can't keep guessing where next month's rent comes from.",
-          "If I had three steady retainer clients by the end of the quarter, that would make it worth it. That would cover my basics every month.",
-          "I'd want to start within the next two weeks. I can put in about five hours a week on top of client work."
+          "I lost two big clients this spring and my income has been up and down ever since.",
+          "I bought an online marketing course last year for about $500 but never finished it, and I've mostly relied on referrals.",
+          "If I had three steady retainer clients by the end of the quarter, that would make it worth it."
         ],
         "unknowns": [
-          "What specific outreach or marketing strategies Sam has tried outside of referrals and the online course.",
-          "What past investments or support have been most effective for Sam when growing the business."
+          "What specific outreach methods Sam has attempted beyond relying on referrals",
+          "What happened with the previous online marketing course and why it was left unfinished",
+          "What specific details Sam wants to know regarding the refund policy"
         ],
-        "opening_line": "Hi Sam, you mentioned wanting to get three steady retainer clients by the end of the quarter to cover your basics every month, so I would love to jump right in and look at how we can make that happen."
+        "opening_line": "Hi Sam, I saw you mentioned that having three steady retainer clients by the end of the quarter would make this completely worth it, so let us talk about how you currently approach getting clients."
       }
     },
     {
@@ -179,64 +179,64 @@
           {
             "name": "pain",
             "score": 4,
-            "reason": "The lead clearly stated that bookings for next season are way down.",
+            "reason": "The lead clearly described a serious and specific problem with low bookings for next season.",
             "quote": "I'm a wedding photographer and bookings for next season are way down.",
             "quote_verified": true
           },
           {
             "name": "urgency",
-            "score": 3,
-            "reason": "The lead wants to transition to corporate clients but cannot start until wedding season ends in six weeks.",
-            "quote": "In about six weeks, when wedding season ends. I can't take on anything before that.",
+            "score": 2,
+            "reason": "The lead has a strong reason to change their business model, but wants to wait several weeks before starting.",
+            "quote": "In about six weeks, when wedding season ends.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 5,
-            "reason": "The lead confirmed that it is their own business and solely their decision.",
+            "reason": "The lead confirmed they own the business and make the decision entirely on their own.",
             "quote": "It's my business, so it's my decision.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 4,
-            "reason": "The lead is a solo photographer looking for steadier client income through corporate clients, which matches the target audience.",
+            "reason": "As a solo business owner needing steadier client income, the lead matches who the program is for.",
             "quote": "I want corporate clients so I'm not relying on weddings.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 4,
-            "reason": "The lead previously invested money into Instagram ads and clearly stated what outcome would make the program worth it.",
+            "reason": "The lead stated what would make the program worth it and shared a past financial investment in trying to solve the problem.",
             "quote": "Two corporate clients who book me every quarter would make this worth it.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 3,
-            "reason": "The lead is motivated to solve the problem but delayed starting until their current season ends.",
-            "quote": "In about six weeks, when wedding season ends. I can't take on anything before that.",
+            "reason": "The lead is motivated to shift to corporate clients but cannot start the work until their current wedding season ends.",
+            "quote": "I can't take on anything before that.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Tom is a wedding photographer experiencing slow bookings for next season.",
-          "He wants to pivot into corporate clients to avoid relying solely on weddings.",
-          "He is ready to start in about six weeks when wedding season ends."
+          "Tom is a wedding photographer who wants to transition into corporate clients to stabilize his income.",
+          "Bookings for next season are down and his previous ads failed to generate inquiries.",
+          "He has full decision authority but wants to start in about six weeks when wedding season ends."
         ],
         "key_quotes": [
-          "I'm a wedding photographer and bookings for next season are way down. I want corporate clients so I'm not relying on weddings.",
-          "I ran Instagram ads for two months and spent about $800. I got likes but only one enquiry.",
-          "Two corporate clients who book me every quarter would make this worth it."
+          "I want corporate clients so I'm not relying on weddings.",
+          "I ran Instagram ads for two months and spent about $800.",
+          "It's my business, so it's my decision."
         ],
         "unknowns": [
-          "What specific types of corporate clients he wants to target.",
-          "What his current outreach approach looks like beyond Instagram ads.",
-          "Whether he has invested in solving client acquisition before."
+          "What specific outreach methods he plans to use for corporate clients",
+          "What he has invested in solving this problem previously",
+          "What he feels is missing from his current client-getting approach"
         ],
-        "opening_line": "Hi Tom, I read you are looking to secure two corporate clients who book you every quarter, so let us talk about how to make that happen."
+        "opening_line": "Hi Tom, I saw you want to land corporate clients so you are not relying entirely on weddings."
       }
     },
     {
@@ -298,73 +298,72 @@
           {
             "name": "pain",
             "score": 0,
-            "reason": "The lead gave a negative response and did not share any specific problem.",
+            "reason": "The lead refused to describe any problem or pain.",
             "quote": "No.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 0,
-            "reason": "The lead expressed uncertainty about why she booked a call now.",
+            "reason": "The lead gave no indication of why they need to act now.",
             "quote": "Not sure.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 3,
-            "reason": "The lead indicated that she makes the decision herself.",
+            "reason": "The lead indicated they make the decision alone.",
             "quote": "Me.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 0,
-            "reason": "The lead did not provide enough details to determine if the offer matches her needs.",
-            "quote": "",
-            "quote_verified": false
+            "reason": "The lead provided no information about what they need.",
+            "quote": "Don't know.",
+            "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 0,
-            "reason": "The lead did not state what would make the program worth it or what she has tried before.",
-            "quote": "Don't know.",
+            "reason": "The lead gave no information about past efforts or value.",
+            "quote": "Maybe.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 0,
-            "reason": "The lead gave minimal, hesitant answers and showed no clear sign of readiness to start.",
-            "quote": "Maybe.",
+            "reason": "The lead gave one-word answers and showed no willingness to do work.",
+            "quote": "Not sure.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Chloe is a solo decision maker who booked a call without a clear current goal.",
-          "She has not shared any specific problems regarding her client income or previous efforts.",
-          "She is at a very early stage of readiness with low current engagement."
+          "Chloe is a freelancer or solo consultant who booked a call without sharing specific current goals.",
+          "The timing or immediate trigger for booking remains unclear from the chat.",
+          "Readiness is very low, as most answers were minimal or uncertain."
         ],
         "key_quotes": [
           "Not sure.",
           "No.",
           "Maybe.",
-          "Don't know.",
-          "Me."
+          "Don't know."
         ],
         "unknowns": [
-          "What her current situation is with freelancing or solo consulting",
-          "What specific problems or inconsistencies she faces with client income",
-          "What she has previously tried to get steadier client income"
+          "What specific client income challenges Chloe is currently facing",
+          "What methods Chloe has already tried to secure steadier clients",
+          "What outcome Chloe hopes to achieve with the 90-Day Momentum Program"
         ],
-        "opening_line": "Hi Chloe, you mentioned you were not quite sure what made you book today, so I would love to hear what is on your mind regarding your client income right now."
+        "opening_line": "Hi Chloe, thanks for taking the time to speak with me today, and since you mentioned that you are the one who decides on joining, let us talk about what brought you in."
       }
     },
     {
       "name": "Priya Nair",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -1,
+      "call_in_days": -3,
       "call_at": "10:00",
       "outcome": "closed",
       "messages": [
@@ -419,52 +418,52 @@
           {
             "name": "pain",
             "score": 5,
-            "reason": "The lead lost a major client that provided sixty percent of her income.",
-            "quote": "My anchor client ended our contract last month and it was 60% of my design income. I need a real system for finding clients instead of hoping.",
+            "reason": "The lead lost a major client that provided most of her income.",
+            "quote": "My anchor client ended our contract last month and it was 60% of my design income.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 5,
-            "reason": "The lead wants to start next week and has already blocked her schedule.",
-            "quote": "Next week if possible. I've already blocked out Friday mornings for this.",
+            "reason": "The lead wants to start next week and has already scheduled time for it.",
+            "quote": "Next week if possible.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 5,
-            "reason": "The lead explicitly states she runs a one-person studio and makes the decisions alone.",
-            "quote": "It's my decision. I'm a one-person studio.",
+            "reason": "The lead confirms she makes the decisions alone as a solo studio owner.",
+            "quote": "It's my decision.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "The lead is a solo designer who needs help getting steadier client income.",
-            "quote": "My anchor client ended our contract last month and it was 60% of my design income. I need a real system for finding clients instead of hoping.",
+            "reason": "The lead is a solo consultant looking for steadier client income systems.",
+            "quote": "I need a real system for finding clients instead of hoping.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 5,
-            "reason": "The lead has invested in coaching before and stated clear criteria for success.",
+            "reason": "The lead has hired a coach before and defined the exact return that makes it worth it.",
             "quote": "Two new retainer clients in the next three months would make it clearly worth it.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 5,
-            "reason": "The lead is ready to start immediately and has scheduled time for it.",
-            "quote": "Next week if possible. I've already blocked out Friday mornings for this.",
+            "reason": "The lead has already blocked out specific time in her schedule to do the work.",
+            "quote": "I've already blocked out Friday mornings for this.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Priya is a solo design consultant who just lost an anchor client making up 60 percent of her income.",
-          "She wants to build a reliable client-getting system and replace that revenue instead of relying on hope.",
-          "She is extremely ready, having already blocked out Friday mornings and hoping to start next week."
+          "Priya is a freelance designer who lost 60 percent of her income when her anchor client ended their contract last month.",
+          "She wants to build a real system for finding clients instead of just hoping and posting on LinkedIn.",
+          "She is fully ready to start as soon as next week and has already blocked out Friday mornings for this."
         ],
         "key_quotes": [
           "My anchor client ended our contract last month and it was 60% of my design income.",
@@ -472,17 +471,17 @@
           "Two new retainer clients in the next three months would make it clearly worth it."
         ],
         "unknowns": [
-          "What specific type of design services she offers and who her ideal clients are",
-          "What outreach methods or templates she has tried on LinkedIn specifically"
+          "What specific types of design projects she wants to secure retainers for",
+          "What specific outreach methods she has tested on LinkedIn so far"
         ],
-        "opening_line": "Hi Priya, I saw you need a real system for finding clients instead of hoping, so let us talk about how to help you secure two new retainer clients."
+        "opening_line": "Hi Priya, I saw you need a real system for finding clients after losing that anchor client last month, so let us talk about how you can secure those two new retainer clients."
       }
     },
     {
       "name": "Ben Lindqvist",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -7,
+      "call_in_days": -24,
       "call_at": "11:30",
       "outcome": "no_show",
       "messages": [
@@ -521,64 +520,65 @@
           {
             "name": "pain",
             "score": 0,
-            "reason": "The lead states they have not started freelancing yet and have no problems to solve right now.",
+            "reason": "The lead states they have no problems yet as they have not started freelancing.",
             "quote": "Nothing yet, I haven't started.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 0,
-            "reason": "The lead is only browsing with thoughts of freelancing someday, showing no reason to act immediately.",
+            "reason": "The lead is only browsing with plans for the future rather than acting immediately.",
             "quote": "Just browsing really. I'm thinking about freelancing someday.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
-            "score": 0,
-            "reason": "The lead did not mention their decision authority regarding the program.",
-            "quote": "",
-            "quote_verified": false
+            "score": 5,
+            "reason": "As a solo planner browsing for themselves, the lead makes their own decisions.",
+            "quote": "Just browsing really. I'm thinking about freelancing someday.",
+            "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 1,
-            "reason": "The lead is thinking about freelancing someday, but the offer is for active freelancers and solo consultants wanting steadier client income.",
-            "quote": "I'm thinking about freelancing someday.",
+            "reason": "The offer is for active freelancers, whereas this lead has not started yet.",
+            "quote": "Nothing yet, I haven't started.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 0,
-            "reason": "The lead confirmed they have no plans or investments made so far.",
+            "reason": "The lead confirms they have no prior investments in solving this.",
             "quote": "No plans yet.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 0,
-            "reason": "The lead shows no commitment to doing the work or starting right now.",
-            "quote": "Nothing yet, I haven't started.",
+            "reason": "The lead shows no current commitment to starting or doing the work.",
+            "quote": "No plans yet.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Ben is browsing and thinking about freelancing someday.",
-          "He booked now out of curiosity for future planning.",
-          "He has low readiness and has not started yet."
+          "Ben is thinking about freelancing someday and is currently just browsing.",
+          "He booked now because he is looking ahead, with no active freelance business yet.",
+          "He has very low readiness and has not tried any preparation resources yet."
         ],
         "key_quotes": [
-          "Just browsing really. I'm thinking about freelancing someday.",
+          "Just browsing really.",
+          "I'm thinking about freelancing someday.",
           "Nothing yet, I haven't started.",
           "No plans yet."
         ],
         "unknowns": [
-          "What kind of freelance work Ben wants to do",
-          "What is holding him back from starting",
-          "What would make getting clients a priority for him"
+          "What specific type of freelancing work Ben wants to do",
+          "What timeline he has in mind for starting",
+          "What made him decide to explore Maya Coaching specifically"
         ],
-        "opening_line": "Hi Ben, since you mentioned you are thinking about freelancing someday, what kind of work are you hoping to do?"
+        "opening_line": "Hi Ben, I see you are thinking about freelancing someday, so what made you want to explore Maya Coaching today?"
       }
     },
     {
@@ -603,7 +603,8 @@
         }
       ],
       "score": null,
-      "brief": null
+      "brief": null,
+      "chat_days_ago": 2
     },
     {
       "name": "Leo Park",
@@ -627,7 +628,8 @@
         }
       ],
       "score": null,
-      "brief": null
+      "brief": null,
+      "chat_days_ago": 6
     },
     {
       "name": "Omar Haddad",
@@ -659,7 +661,8 @@
         }
       ],
       "score": null,
-      "brief": null
+      "brief": null,
+      "chat_days_ago": 9
     },
     {
       "name": "Jess Turner",
@@ -683,7 +686,8 @@
         }
       ],
       "score": null,
-      "brief": null
+      "brief": null,
+      "chat_days_ago": 16
     },
     {
       "name": "Kai Brooks",
@@ -715,7 +719,8 @@
         }
       ],
       "score": null,
-      "brief": null
+      "brief": null,
+      "chat_days_ago": 23
     },
     {
       "name": "Ravi Menon",
@@ -776,71 +781,70 @@
           {
             "name": "pain",
             "score": 5,
-            "reason": "The lead faces an immediate end to their only contract in five weeks with nothing lined up.",
-            "quote": "I left my agency job to consult on marketing analytics, and my first contract ends in five weeks with nothing lined up after it.",
+            "reason": "The lead faces a severe and specific problem of having an ending contract with no pipeline.",
+            "quote": "my first contract ends in five weeks with nothing lined up after it",
             "quote_verified": true
           },
           {
             "name": "urgency",
-            "score": 5,
-            "reason": "The lead has a hard deadline of five weeks before their current contract finishes.",
-            "quote": "I left my agency job to consult on marketing analytics, and my first contract ends in five weeks with nothing lined up after it.",
+            "score": 4,
+            "reason": "The lead needs to act quickly because their current contract expires in five weeks.",
+            "quote": "One signed contract before the current one ends",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 5,
-            "reason": "The lead explicitly stated they make the decision by themselves.",
-            "quote": "I make the decision myself.",
+            "reason": "The lead explicitly states they make the decision entirely on their own.",
+            "quote": "I make the decision myself",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "The lead is a solo consultant who needs steadier client income.",
-            "quote": "One signed contract before the current one ends, and a pipeline so I'm never in this spot again.",
+            "reason": "As a solo consultant needing steadier client income, the lead matches the exact target audience.",
+            "quote": "I left my agency job to consult on marketing analytics",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 4,
-            "reason": "The lead stated clear outcomes that would make the program worth it.",
-            "quote": "One signed contract before the current one ends, and a pipeline so I'm never in this spot again.",
+            "reason": "The lead clearly stated what outcome would make the program worth the investment.",
+            "quote": "One signed contract before the current one ends, and a pipeline so I'm never in this spot again",
             "quote_verified": true
           },
           {
             "name": "commitment",
-            "score": 5,
-            "reason": "The lead is ready to start within two weeks and is willing to work on evenings and Saturday mornings.",
-            "quote": "Within two weeks. I can do evenings and Saturday mornings.",
+            "score": 4,
+            "reason": "The lead is willing to start within two weeks and commit time for calls.",
+            "quote": "Within two weeks. I can do evenings and Saturday mornings",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Ravi is a new marketing analytics consultant whose first contract ends in five weeks with nothing lined up next.",
-          "He booked now because he needs to secure a new contract quickly and wants to build a steady pipeline so he is never in this spot again.",
-          "He is very ready to start within two weeks and is the sole decision-maker for joining the program."
+          "Ravi is a new marketing analytics consultant whose first contract ends in five weeks with no follow-up work yet.",
+          "He booked now because he needs a steady pipeline so he is never left without clients again.",
+          "He has high readiness, making decisions independently and aiming to start within two weeks."
         ],
         "key_quotes": [
           "I left my agency job to consult on marketing analytics, and my first contract ends in five weeks with nothing lined up after it.",
-          "I've asked former colleagues for introductions and written a few articles. I got two coffee chats, no work yet.",
+          "I've asked former colleagues for introductions and written a few articles.",
           "One signed contract before the current one ends, and a pipeline so I'm never in this spot again."
         ],
         "unknowns": [
-          "What specific types of clients or industries Ravi is targeting for his marketing analytics consulting",
-          "What previous methods he has used to market his services before leaving his agency job",
-          "What he has invested in solving his client acquisition challenges before"
+          "What specific methods he used in his past outreach and networking that yielded no work",
+          "What he has invested previously in solving client acquisition"
         ],
-        "opening_line": "Hi Ravi, I saw you left your agency job to consult on marketing analytics and you want to secure that next contract before your current one ends."
+        "opening_line": "Hi Ravi, you mentioned you want one signed contract before your current one ends and a pipeline so you are never in this spot again, so let us talk about how you are approaching that right now."
       }
     },
     {
       "name": "Marcus Bell",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -2,
+      "call_in_days": -6,
       "call_at": "14:00",
       "outcome": "closed",
       "messages": [
@@ -895,42 +899,42 @@
           {
             "name": "pain",
             "score": 5,
-            "reason": "The lead has only two months of financial runway left and an urgent need for paying clients.",
-            "quote": "I went independent as an IT consultant in January and I have about two months of runway left. I need paying clients fast.",
+            "reason": "The lead has a very serious and specific problem with only two months of runway left.",
+            "quote": "I went independent as an IT consultant in January and I have about two months of runway left.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 5,
-            "reason": "The lead has a very short runway and wants to start immediately.",
-            "quote": "Immediately. I can give this ten hours a week right now.",
+            "reason": "The lead needs paying clients fast due to their limited runway.",
+            "quote": "I need paying clients fast.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 5,
-            "reason": "The lead explicitly states they are the sole decision maker for the business.",
+            "reason": "The lead confirmed they are the sole decision maker for their business.",
             "quote": "Just me, I make the calls for my business.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "The lead is a solo consultant looking for steady client income through monthly contracts.",
-            "quote": "If I could sign three clients on monthly support contracts I'd be stable. That is the whole goal.",
+            "reason": "The lead is an independent solo consultant looking for client income.",
+            "quote": "I went independent as an IT consultant in January and I have about two months of runway left.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 4,
-            "reason": "The lead has already invested money in a lead list and defined the specific client goal that makes the program worth it.",
-            "quote": "Cold emails, around 200 of them, and I paid for a lead list that went nowhere. I got one small project out of all that.",
+            "reason": "The lead has already invested in a lead list and defined signing three monthly clients as worth it.",
+            "quote": "If I could sign three clients on monthly support contracts I'd be stable.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 5,
-            "reason": "The lead is ready to start immediately and commit ten hours a week.",
+            "reason": "The lead stated they can start immediately and commit ten hours a week.",
             "quote": "Immediately. I can give this ten hours a week right now.",
             "quote_verified": true
           }
@@ -938,29 +942,28 @@
       },
       "brief": {
         "summary_lines": [
-          "Marcus is an independent IT consultant who went out on his own in January and needs paying clients fast.",
-          "He has about two months of runway left and wants to secure steady income quickly.",
-          "He is fully ready to start immediately and can commit ten hours a week to the program."
+          "Marcus is an independent IT consultant with two months of runway left who needs paying clients fast.",
+          "He booked now because cold outreach and a paid lead list have not brought in enough work.",
+          "He is very ready to start immediately and commit ten hours a week to reach his goals."
         ],
         "key_quotes": [
-          "I need paying clients fast.",
-          "Just me, I make the calls for my business.",
-          "If I could sign three clients on monthly support contracts I'd be stable.",
-          "Immediately. I can give this ten hours a week right now."
+          "I went independent as an IT consultant in January and I have about two months of runway left.",
+          "Cold emails, around 200 of them, and I paid for a lead list that went nowhere.",
+          "If I could sign three clients on monthly support contracts I'd be stable."
         ],
         "unknowns": [
-          "What specific type of IT services he offers to businesses",
-          "What his usual approach has been when reaching out to cold prospects",
+          "What specific type of IT consulting services he offers",
+          "What his current pricing and proposal process looks like",
           "What he has invested in solving client acquisition before"
         ],
-        "opening_line": "Hi Marcus, I saw you need paying clients fast with a couple of months of runway left, so let us talk about how to get you those three monthly support contracts."
+        "opening_line": "Hi Marcus, I read that you want to sign three clients on monthly support contracts so you can be stable."
       }
     },
     {
       "name": "Hannah Weiss",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -3,
+      "call_in_days": -10,
       "call_at": "11:30",
       "outcome": "closed",
       "messages": [
@@ -1015,42 +1018,42 @@
           {
             "name": "pain",
             "score": 4,
-            "reason": "The lead clearly states her bookkeeping practice has been stuck at the same client level for a year.",
+            "reason": "The lead clearly described her practice being stuck at the same client level for a year.",
             "quote": "My bookkeeping practice has been stuck at the same six clients for a year.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 3,
-            "reason": "The lead wants to grow and has a specific timeline in mind to reach her goal.",
+            "reason": "The lead has a specific goal of reaching ten clients by the summer.",
             "quote": "Getting to ten clients by the summer.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 4,
-            "reason": "The lead confirms she makes the final decision on her own.",
+            "reason": "The lead makes the final decision on her own.",
             "quote": "I decide on my own, although I usually talk big purchases through with my husband first.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "As a solo business owner stuck at the same client level, she matches the exact target audience for the program.",
-            "quote": "My bookkeeping practice has been stuck at the same six clients for a year. I want to grow but I don't know what to do differently.",
+            "reason": "As a solo consultant wanting steadier client income, she matches the offer profile perfectly.",
+            "quote": "My bookkeeping practice has been stuck at the same six clients for a year.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
-            "score": 4,
-            "reason": "The lead has previously invested time and money into a networking group and a website redesign.",
+            "score": 3,
+            "reason": "The lead has tried a networking group and a website redesign previously.",
             "quote": "I joined a networking group and I redid my website last spring.",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 4,
-            "reason": "The lead indicates readiness to start as soon as tax season calms down.",
+            "reason": "The lead is ready to start at the beginning of next month.",
             "quote": "I could start at the beginning of next month, once tax season calms down.",
             "quote_verified": true
           }
@@ -1058,9 +1061,9 @@
       },
       "brief": {
         "summary_lines": [
-          "Hannah is a solo bookkeeper stuck at six clients for a year who wants to reach ten clients by summer.",
-          "She booked now because her website is not bringing in clients and networking has not yielded growth.",
-          "She has decision authority and wants to start at the beginning of next month after tax season."
+          "Hannah is a solo bookkeeping practice owner whose client count has been stuck at six for a year.",
+          "She wants to grow her client base and is aiming to reach ten clients by the summer.",
+          "She has full decision authority and is ready to start at the beginning of next month."
         ],
         "key_quotes": [
           "My bookkeeping practice has been stuck at the same six clients for a year.",
@@ -1068,18 +1071,18 @@
           "Getting to ten clients by the summer."
         ],
         "unknowns": [
-          "What specific types of businesses Hannah wants to target as bookkeeping clients",
-          "What she has previously invested in solving her client acquisition problem",
-          "What her current outreach methods look like beyond the website and networking group"
+          "What specific outreach methods she has attempted besides the networking group and website.",
+          "What previous tools or programs she has invested in to solve her client acquisition challenges.",
+          "What specific pricing or proposal strategies she currently uses for her bookkeeping practice."
         ],
-        "opening_line": "Hi Hannah, I saw you want to get your bookkeeping practice to ten clients by the summer, so let us talk about how to make that happen."
+        "opening_line": "Hi Hannah, I saw you are looking to get your bookkeeping practice to ten clients by the summer, so let us dive right in."
       }
     },
     {
       "name": "Elena Kowalski",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -3,
+      "call_in_days": -12,
       "call_at": "15:30",
       "outcome": "not_closed",
       "messages": [
@@ -1134,70 +1137,71 @@
           {
             "name": "pain",
             "score": 3,
-            "reason": "The lead is experiencing flat income for two years and fatigue from chasing one-off jobs.",
-            "quote": "I'm a freelance copywriter and my income is fine, but it has been flat for two years and I'm getting bored of chasing one-off jobs.",
+            "reason": "The lead states that her income has been flat for two years and she is bored of chasing one-off jobs.",
+            "quote": "my income is fine, but it has been flat for two years and I'm getting bored of chasing one-off jobs",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 1,
-            "reason": "The lead explicitly stated that there is no rush on their side.",
-            "quote": "There is no rush on my side.",
+            "reason": "The lead explicitly mentions that there is no rush on her side and she might start in a month or two.",
+            "quote": "There is no rush on my side",
             "quote_verified": true
           },
           {
             "name": "decision authority",
             "score": 2,
-            "reason": "The lead needs to discuss the decision with their partner since they share finances.",
-            "quote": "My partner and I share finances, so I would want to discuss it with her before committing to anything.",
+            "reason": "The lead states that she shares finances with her partner and needs to discuss it with her before committing.",
+            "quote": "I would want to discuss it with her before committing to anything",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 5,
-            "reason": "The lead is a freelancer wanting steadier client income, which matches the target audience for the program.",
-            "quote": "I'm a freelance copywriter and my income is fine, but it has been flat for two years and I'm getting bored of chasing one-off jobs.",
+            "reason": "As a freelance copywriter wanting steadier income through retainers, she is the exact target for the program.",
+            "quote": "I'm a freelance copywriter and my income is fine, but it has been flat for two years",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 2,
-            "reason": "The lead has read books about pricing and wants monthly retainers, but has not yet defined a specific worth threshold.",
-            "quote": "I suppose moving from one-off jobs to a few monthly retainers. I'm not sure what number would feel worth it yet.",
+            "reason": "The lead has read books on pricing and relied on word of mouth, but has not yet defined what would make the investment worth it.",
+            "quote": "I read a couple of books about pricing but didn't change much",
             "quote_verified": true
           },
           {
             "name": "commitment",
             "score": 2,
-            "reason": "The lead is looking at starting next month or the one after, showing low immediate readiness to begin.",
-            "quote": "Maybe next month or the one after.",
+            "reason": "The lead is hesitant about her timeline and states she might start next month or the one after.",
+            "quote": "Maybe next month or the one after",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Elena is a freelance copywriter whose income has been flat for two years and wants to move from one-off jobs to monthly retainers.",
-          "She booked the call now because she is getting bored of chasing one-off jobs and relying solely on word of mouth.",
-          "She is at a low urgency level, planning to start in a month or two after discussing it with her partner."
+          "Elena is a freelance copywriter whose income has been flat for two years, and she wants to move from one-off jobs to monthly retainers.",
+          "She booked the call now because she is getting bored of chasing one-off jobs.",
+          "She is exploring options with no set rush, and wants to discuss it with her partner first."
         ],
         "key_quotes": [
           "I'm a freelance copywriter and my income is fine, but it has been flat for two years and I'm getting bored of chasing one-off jobs.",
-          "Mostly word of mouth. I read a couple of books about pricing but didn't change much."
+          "Mostly word of mouth.",
+          "I suppose moving from one-off jobs to a few monthly retainers."
         ],
         "unknowns": [
-          "What specific monthly retainer target Elena wants to hit",
-          "What her partner's thoughts are on investing in a program like this",
-          "What specific types of clients or projects she wants to attract"
+          "What specific methods she used from the pricing books she read",
+          "What type of clients or industries she wants to target for retainers",
+          "What her timeline looks like for discussing the decision with her partner"
         ],
-        "opening_line": "Hi Elena, I read that you are a freelance copywriter and you are ready to move away from chasing one-off jobs into getting a few monthly retainers locked down."
+        "opening_line": "Hi Elena, I saw you mentioned you are a freelance copywriter and you want to move from one-off jobs to a few monthly retainers, so let's talk about what that looks like."
       }
     },
     {
       "name": "Aisha Karim",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -5,
+      "call_in_days": -17,
       "call_at": "10:00",
       "outcome": "not_closed",
       "messages": [
@@ -1244,28 +1248,28 @@
           {
             "name": "pain",
             "score": 1,
-            "reason": "The lead states her translation business is okay and she is only mostly curious about coaching.",
+            "reason": "The lead states that her translation business is okay and shows very little serious problem.",
             "quote": "My translation business is okay, I'm mostly curious what coaching could add.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 1,
-            "reason": "The lead booked a call simply because a friend recommended Maya Coaching.",
+            "reason": "The lead is only curious and was recommended by a friend, showing no strong reason to act immediately.",
             "quote": "A friend recommended Maya Coaching.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
-            "score": 2,
-            "reason": "The lead runs the business with a partner who has the final say.",
+            "score": 3,
+            "reason": "The lead has a business partner who handles the money side and would have the final say.",
             "quote": "I run it with a business partner and she handles the money side, so she would have the final say.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
             "score": 4,
-            "reason": "As a solo business owner wanting direct clients, she fits the target profile for the program.",
+            "reason": "As a solo business owner wanting direct clients, she matches the target profile well.",
             "quote": "Maybe having direct clients instead of going through the agency.",
             "quote_verified": true
           },
@@ -1273,43 +1277,43 @@
             "name": "investment readiness",
             "score": 1,
             "reason": "The lead has not tried anything on her own and is unsure what would make the program worth it.",
-            "quote": "Honestly I don't know.",
+            "quote": "Nothing really, clients have always just come through an agency I work with.",
             "quote_verified": true
           },
           {
             "name": "commitment",
-            "score": 2,
-            "reason": "The lead shows mild curiosity but has no clear goals yet.",
-            "quote": "My translation business is okay, I'm mostly curious what coaching could add.",
+            "score": 1,
+            "reason": "The lead is only curious and hesitant about what she wants from the program.",
+            "quote": "Honestly I don't know.",
             "quote_verified": true
           }
         ]
       },
       "brief": {
         "summary_lines": [
-          "Aisha runs a translation business and wants to explore adding direct clients instead of relying on an agency.",
-          "She booked the call now because a friend recommended Maya Coaching.",
-          "She has low urgency and shares decision authority with a business partner who handles the money side."
+          "Aisha runs a translation business and wants to explore what coaching could add.",
+          "She booked now because a friend recommended Maya Coaching.",
+          "Her readiness is exploratory since she relies entirely on agency work and has low urgency."
         ],
         "key_quotes": [
-          "A friend recommended Maya Coaching.",
           "My translation business is okay, I'm mostly curious what coaching could add.",
           "Nothing really, clients have always just come through an agency I work with.",
-          "Honestly I don't know. Maybe having direct clients instead of going through the agency."
+          "Honestly I don't know.",
+          "I run it with a business partner and she handles the money side, so she would have the final say."
         ],
         "unknowns": [
-          "What specific type of translation services she wants to offer directly to clients",
-          "What her business partner's thoughts are on investing in a program like this",
-          "What her exact timeline or goals are for bringing on direct clients"
+          "What specific goals or targets she has for direct client acquisition",
+          "How her business partner feels about investing in the 90-Day Momentum Program",
+          "What past methods she has tried, if any, outside of agency work"
         ],
-        "opening_line": "Hi Aisha, since a friend recommended Maya Coaching and you are curious what coaching could add for your translation business, let's look at what bringing on direct clients instead of relying on an agency could mean for you."
+        "opening_line": "Hi Aisha, thanks for taking the time to chat today, I see a friend recommended Maya Coaching to you and you are curious what coaching could add."
       }
     },
     {
       "name": "Diego Santos",
       "source": "gemini-3.5-flash-lite",
       "chat_done": true,
-      "call_in_days": -6,
+      "call_in_days": -20,
       "call_at": "14:00",
       "outcome": "no_show",
       "messages": [
@@ -1355,44 +1359,44 @@
         "dimensions": [
           {
             "name": "pain",
-            "score": 1,
-            "reason": "The lead states there is not much of a problem with their work.",
+            "score": 0,
+            "reason": "The lead stated there is not much problem with their freelance work.",
             "quote": "Not much.",
             "quote_verified": true
           },
           {
             "name": "urgency",
             "score": 1,
-            "reason": "The lead only looked at an ad out of curiosity rather than facing a pressing issue.",
+            "reason": "The lead only booked because they saw an ad and took a look.",
             "quote": "I saw an ad and thought I'd take a look.",
             "quote_verified": true
           },
           {
             "name": "decision authority",
-            "score": 4,
-            "reason": "The lead confirms they make their own decisions.",
+            "score": 5,
+            "reason": "The lead confirmed the decision is up to them alone.",
             "quote": "It would be up to me.",
             "quote_verified": true
           },
           {
             "name": "fit with the offer",
-            "score": 2,
-            "reason": "The lead does freelance work on the side, which aligns loosely with the target audience.",
+            "score": 3,
+            "reason": "The lead does freelance video editing on the side.",
             "quote": "I do some freelance video editing on the side of my job.",
             "quote_verified": true
           },
           {
             "name": "investment readiness",
             "score": 1,
-            "reason": "The lead wants more side income but has not thought about specific goals or worth.",
-            "quote": "More side income I guess. I haven't thought about a number.",
+            "reason": "The lead has not thought about a specific number or outcome that would make it worth it.",
+            "quote": "I haven't thought about a number.",
             "quote_verified": true
           },
           {
             "name": "commitment",
-            "score": 1,
-            "reason": "The lead shows very passive interest without clear intent to do the work.",
-            "quote": "I saw an ad and thought I'd take a look.",
+            "score": 0,
+            "reason": "The lead gave vague answers and showed minimal active commitment.",
+            "quote": "More side income I guess.",
             "quote_verified": true
           }
         ]
@@ -1400,21 +1404,45 @@
       "brief": {
         "summary_lines": [
           "Diego does freelance video editing on the side of his job and wants more side income.",
-          "He saw an ad and decided to take a look, though he has not thought about a specific number or goal yet.",
-          "His urgency and readiness are low, with no clear pain points shared."
+          "He saw an ad and decided to take a look, though he has not thought about a specific number.",
+          "He has low urgency and low pain, but holds full decision authority."
         ],
         "key_quotes": [
           "I saw an ad and thought I'd take a look.",
           "I do some freelance video editing on the side of my job.",
-          "More side income I guess. I haven't thought about a number."
+          "More side income I guess."
         ],
         "unknowns": [
-          "How many clients Diego currently has",
-          "What steps he is actively taking to find work",
-          "Whether he wants to transition from his job to full-time freelancing"
+          "What specific type of clients Diego wants to attract",
+          "How many hours per week Diego wants to spend on freelance video editing",
+          "What methods Diego has already tried to get clients on the side"
         ],
-        "opening_line": "Hi Diego, I saw you do some freelance video editing on the side of your job and are looking for more side income, so let us talk about how to map that out."
+        "opening_line": "Hi Diego, you mentioned you are doing some freelance video editing on the side of your job and are looking for more side income, so let us talk about what that looks like for you."
       }
     }
+  ],
+  "click_days_ago": [
+    1,
+    1,
+    2,
+    3,
+    3,
+    4,
+    5,
+    8,
+    8,
+    9,
+    10,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18,
+    19,
+    22,
+    23,
+    25,
+    26
   ]
 }

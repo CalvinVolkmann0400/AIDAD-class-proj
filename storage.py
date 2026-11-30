@@ -4,7 +4,7 @@ SQLite is a small database that lives in one file (sunsettr.db) and ships with P
 There are three tables:
   leads   one row per lead: their chat, score, brief, call time and call outcome
   clicks  one row each time somebody opens the lead chat link
-  notes   small remembered facts (for example the day the sample data was loaded)
+  notes   small remembered facts and settings (for example whether sample data is shown)
 """
 
 import json
@@ -20,6 +20,7 @@ SAMPLE_FILE = FOLDER / "sample_data.json"
 DB_FILE = FOLDER / "sunsettr.db"
 
 CALL_SLOTS = ["10:00", "11:30", "14:00", "15:30"]  # the closer's daily call times
+CALL_TIMEZONE = "Eastern Time"  # the closer's time zone; every call time is shown in it
 COLUMNS = ("token, name, created_at, source, call_time, messages_json, chat_done,"
            " score_json, brief_json, outcome, is_sample")
 
@@ -36,18 +37,30 @@ def save_offer(offer: Offer, path: Path = OFFER_FILE) -> None:
 
 # ---------- The database ----------
 
+_checked: set[str] = set()  # database files whose tables have already been checked in this run
+
+
 def _connect(db_file: Path) -> sqlite3.Connection:
-    """Open the database and create the tables the first time."""
+    """Open the database. The first time a file is opened, make sure its tables exist."""
     connection = sqlite3.connect(db_file)
+    if str(db_file) in _checked:
+        return connection
+    _checked.add(str(db_file))
     connection.executescript(
         """CREATE TABLE IF NOT EXISTS leads (
                id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, name TEXT, created_at TEXT,
                source TEXT, call_time TEXT, messages_json TEXT, chat_done INTEGER,
                score_json TEXT, brief_json TEXT, outcome TEXT, is_sample INTEGER);
            CREATE TABLE IF NOT EXISTS clicks (
-               id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, is_sample INTEGER);
+               id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, is_sample INTEGER, visit TEXT);
            CREATE TABLE IF NOT EXISTS notes (name TEXT PRIMARY KEY, value TEXT);"""
     )
+    # Databases made by an earlier version have no "visit" column yet: add it.
+    if "visit" not in [column[1] for column in connection.execute("PRAGMA table_info(clicks)")]:
+        try:
+            connection.execute("ALTER TABLE clicks ADD COLUMN visit TEXT")
+        except sqlite3.OperationalError:
+            pass  # another browser tab added the column a moment earlier
     return connection
 
 
@@ -85,12 +98,13 @@ def _to_lead(row) -> Lead:
     )
 
 
-def list_leads(db_file: Path = DB_FILE) -> list[Lead]:
-    """Every lead, newest first."""
+def list_leads(db_file: Path = DB_FILE, include_samples: bool = True) -> list[Lead]:
+    """Every lead, newest first. include_samples=False leaves out the sample leads."""
     connection = _connect(db_file)
     rows = connection.execute(f"SELECT id, {COLUMNS} FROM leads ORDER BY created_at DESC, id DESC").fetchall()
     connection.close()
-    return [_to_lead(row) for row in rows]
+    leads = [_to_lead(row) for row in rows]
+    return leads if include_samples else [lead for lead in leads if not lead.is_sample]
 
 
 def get_lead(lead_id: int, db_file: Path = DB_FILE) -> Lead | None:
@@ -101,20 +115,34 @@ def get_lead_by_token(token: str, db_file: Path = DB_FILE) -> Lead | None:
     return next((lead for lead in list_leads(db_file) if lead.token == token), None)
 
 
-def add_click(db_file: Path = DB_FILE, is_sample: bool = False) -> None:
-    """Record that somebody opened the lead chat link (the top of the funnel)."""
+def add_click(db_file: Path = DB_FILE, is_sample: bool = False, visit: str | None = None,
+              created_at: str | None = None) -> None:
+    """Record that somebody opened the lead chat link (the top of the funnel).
+
+    visit is a random code for one visit. A visit that was already counted (for
+    example the same person refreshing the page) is not counted again.
+    """
     connection = _connect(db_file)
     with connection:
-        connection.execute("INSERT INTO clicks (created_at, is_sample) VALUES (?, ?)",
-                           (datetime.now().strftime("%Y-%m-%d %H:%M"), int(is_sample)))
+        seen = visit and connection.execute("SELECT 1 FROM clicks WHERE visit=?", (visit,)).fetchone()
+        if not seen:
+            when = created_at or datetime.now().strftime("%Y-%m-%d %H:%M")
+            connection.execute("INSERT INTO clicks (created_at, is_sample, visit) VALUES (?, ?, ?)",
+                               (when, int(is_sample), visit))
     connection.close()
 
 
-def count_clicks(db_file: Path = DB_FILE) -> int:
+def click_dates(db_file: Path = DB_FILE, include_samples: bool = True) -> list[str]:
+    """When each link click happened ("YYYY-MM-DD HH:MM"), for counting and for the weekly view."""
+    where = "" if include_samples else " WHERE is_sample=0"
     connection = _connect(db_file)
-    total = connection.execute("SELECT COUNT(*) FROM clicks").fetchone()[0]
+    rows = connection.execute("SELECT created_at FROM clicks" + where).fetchall()
     connection.close()
-    return total
+    return [row[0] for row in rows]
+
+
+def count_clicks(db_file: Path = DB_FILE, include_samples: bool = True) -> int:
+    return len(click_dates(db_file, include_samples))
 
 
 def free_slots(leads: list[Lead], today: date, days: int = 5) -> dict[str, list[str]]:
@@ -135,29 +163,43 @@ def free_slots(leads: list[Lead], today: date, days: int = 5) -> dict[str, list[
     return slots
 
 
+# ---------- Settings (kept in the notes table) ----------
+
+def get_setting(name: str, default: str, db_file: Path = DB_FILE) -> str:
+    connection = _connect(db_file)
+    row = connection.execute("SELECT value FROM notes WHERE name=?", (name,)).fetchone()
+    connection.close()
+    return row[0] if row else default
+
+
+def set_setting(name: str, value: str, db_file: Path = DB_FILE) -> None:
+    connection = _connect(db_file)
+    with connection:
+        connection.execute("INSERT OR REPLACE INTO notes VALUES (?, ?)", (name, value))
+    connection.close()
+
+
 # ---------- Sample data (invented leads that fill the dashboards) ----------
 
 def ensure_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path = SAMPLE_FILE) -> None:
-    """Load the sample leads once per day, with call dates placed around today.
+    """Load the sample leads once per day, with dates placed around today.
 
-    The sample file stores each call as "so many days from today", so the
-    dashboards always show some upcoming calls and some past ones.
+    The sample file stores each date as "so many days from today", so the
+    dashboards always show some upcoming calls, some past ones and a few weeks of history.
     """
-    connection = _connect(db_file)
-    loaded_on = connection.execute("SELECT value FROM notes WHERE name='sample_loaded_on'").fetchone()
-    connection.close()
-    if not sample_file.exists() or (loaded_on and loaded_on[0] == str(today)):
+    if not sample_file.exists() or get_setting("sample_loaded_on", "", db_file) == str(today):
         return
     _delete(db_file, only_samples=True)
     data = json.loads(sample_file.read_text(encoding="utf-8"))
     for number, record in enumerate(data["leads"], start=1):
         has_call = record.get("call_in_days") is not None
         call_day = today + timedelta(days=record["call_in_days"]) if has_call else today
-        chatted_on = call_day - timedelta(days=2 if has_call else number % 6)
+        # A lead with a call chatted two days before it; one who left mid-chat has its own date.
+        chatted_on = call_day - timedelta(days=2) if has_call else today - timedelta(days=record.get("chat_days_ago", 1))
+        created_at = f"{chatted_on} 09:{number:02d}"
         save_lead(
             Lead(
-                token=f"sample-{number}", name=record["name"], source=record["source"],
-                created_at=f"{chatted_on} 09:{number:02d}",
+                token=f"sample-{number}", name=record["name"], source=record["source"], created_at=created_at,
                 call_time=f"{call_day} {record['call_at']}" if has_call else "",
                 messages=record["messages"], chat_done=record["chat_done"],
                 score=record["score"], brief=record["brief"],
@@ -165,12 +207,10 @@ def ensure_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path =
             ),
             db_file,
         )
-    for _ in range(data["clicks_only"] + len(data["leads"])):  # every sample lead clicked the link too
-        add_click(db_file, is_sample=True)
-    connection = _connect(db_file)
-    with connection:
-        connection.execute("INSERT OR REPLACE INTO notes VALUES ('sample_loaded_on', ?)", (str(today),))
-    connection.close()
+        add_click(db_file, is_sample=True, created_at=created_at)  # every sample lead clicked the link too
+    for days_ago in data["click_days_ago"]:  # visitors who opened the link and never typed anything
+        add_click(db_file, is_sample=True, created_at=f"{today - timedelta(days=days_ago)} 12:00")
+    set_setting("sample_loaded_on", str(today), db_file)
 
 
 def reset_to_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path = SAMPLE_FILE) -> None:
@@ -185,5 +225,5 @@ def _delete(db_file: Path, only_samples: bool) -> None:
     with connection:
         connection.execute("DELETE FROM leads" + where)
         connection.execute("DELETE FROM clicks" + where)
-        connection.execute("DELETE FROM notes")
+        connection.execute("DELETE FROM notes WHERE name='sample_loaded_on'")
     connection.close()

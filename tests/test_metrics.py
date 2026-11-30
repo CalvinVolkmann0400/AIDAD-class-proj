@@ -80,6 +80,19 @@ def test_needs_attention_flags_missing_outcomes_and_thin_chats():
     assert "Record" in reasons["overdue"] and "too little" in reasons["thin"]
 
 
+def test_weekly_groups_leads_and_clicks_by_the_week_they_arrived():
+    this_week = lead("this-week", "2026-11-19 10:00")
+    this_week.created_at = "2026-11-16 09:00"  # Monday of the week of TODAY (Tuesday 17 November)
+    last_week = lead("last-week", "2026-11-12 10:00", "closed")
+    last_week.created_at = "2026-11-10 09:00"
+    clicks = ["2026-11-16 09:00", "2026-11-17 12:00", "2026-11-10 09:00", "2026-11-11 12:00", "2026-11-12 12:00"]
+    rows = metrics.weekly([this_week, last_week], clicks, TODAY, weeks=3)
+    assert [str(row["week"]) for row in rows] == ["2026-11-02", "2026-11-09", "2026-11-16"]
+    assert [row["clicks"] for row in rows] == [0, 3, 2]
+    assert [row["started"] for row in rows] == [0, 1, 1]
+    assert rows[1]["closed"] == 1 and rows[2]["closed"] == 0
+
+
 def test_closer_numbers():
     numbers = metrics.closer_numbers(LEADS, TODAY)
     assert numbers["calls_today"] == 1

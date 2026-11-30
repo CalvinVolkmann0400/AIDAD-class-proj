@@ -5,6 +5,7 @@ description = "OIM 3641 class project: an AI chats with a sales lead, scores the
 authors = [{ name = "Calvin Volkmann" }]
 requires-python = ">=3.13"
 dependencies = [
+    "authlib>=1.9.10",
     "google-genai>=3.4.0",
     "pydantic>=2.14.3",
     "python-dotenv>=1.2.4",

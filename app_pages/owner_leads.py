@@ -2,11 +2,11 @@
 
 import streamlit as st
 
+import export
 import metrics
-import storage
 import ui
 
-leads = [lead for lead in storage.list_leads() if metrics.has_started(lead)]
+leads = [lead for lead in ui.load_data()[0] if metrics.has_started(lead)]
 ui.sample_note(leads)
 
 if not leads:
@@ -19,6 +19,8 @@ if only == "Finished the chat":
 elif only == "Left mid-chat":
     leads = [lead for lead in leads if not lead.chat_done]
 
+st.download_button("Export to CSV", export.leads_as_csv(leads), key="export_csv", file_name="sunsettr-leads.csv",
+                   icon=":material/download:", help="Every lead shown here, with scores and call results.")
 st.caption("Click a row, then open that lead's file.")
 table = st.dataframe(
     [{"Lead": lead.name,

@@ -7,30 +7,48 @@ This file decides WHO is using the app and shows only that person's pages:
 The pages themselves live in the app_pages/ folder, one small file each.
 """
 
+import os
 from datetime import date
 
 import streamlit as st
 
-import llm
+import auth
 import storage
 import ui
 
-# st.session_state is Streamlit's memory between clicks. Work out the role once per browser tab.
+# On a hosted copy the AI key comes from the host's secrets box instead of a local .env file.
+if not os.environ.get("GEMINI_API_KEY") and auth.secret("GEMINI_API_KEY"):
+    os.environ["GEMINI_API_KEY"] = auth.secret("GEMINI_API_KEY")
+
+# st.session_state is Streamlit's memory between clicks. Set it up once per browser tab.
 # A link ending in ?lead=new (or ?lead=<a lead's code>) opens the lead's chat directly.
 if "role" not in st.session_state:
     ui.set_role(None)
-    if st.query_params.get("lead"):
+    st.session_state.from_link = bool(st.query_params.get("lead"))
+    if st.session_state.from_link:
         ui.set_role("lead")
         st.session_state.lead_token = st.query_params["lead"]
-    elif st.query_params.get("role") in ("closer", "owner"):
-        ui.set_role(st.query_params["role"])
+    elif not auth.is_configured() and st.query_params.get("role") in ("closer", "owner"):
+        ui.set_role(st.query_params["role"])  # a shortcut that only works while sign-in is off
+
+# With sign-in set up, the closer and the owner get the workspace their account belongs to.
+sign_in_on = auth.is_configured()
+account_role = auth.account_role() if sign_in_on else None
+if sign_in_on and not st.session_state.from_link:
+    if account_role is None:
+        st.session_state.role = None  # not signed in, or no access: the start page handles both
+    elif st.session_state.role is None or account_role == "closer":
+        st.session_state.role = account_role  # owners may also preview the other views
 role = st.session_state.role
 
+# Who may use the "View as" control: everyone in local mode, otherwise only a signed-in owner.
+st.session_state.can_switch = (not sign_in_on) or (account_role == "owner" and not st.session_state.from_link)
+
 # The lead gets a narrow, centred chat; everyone else gets the full width for dashboards.
-st.set_page_config(page_title="Sunsettr class project", page_icon=":material/wb_twilight:",
+st.set_page_config(page_title="Sunsettr", page_icon=":material/wb_twilight:",
                    layout="centered" if role == "lead" else "wide")
 
-# Make sure the invented sample leads are loaded, with call dates placed around today.
+# Make sure the sample leads are loaded, with dates placed around today.
 storage.ensure_sample_data(date.today())
 
 # Each role gets its own list of pages. A page that is not in the list cannot be opened.
@@ -55,7 +73,7 @@ PAGES = {
         st.Page("app_pages/offer.py", title="Offer file", icon=":material/sell:",
                 help="The offer details the AI is allowed to answer from. Edit and save them here."),
         st.Page("app_pages/settings.py", title="Settings", icon=":material/settings:",
-                help="The lead chat link, the AI connection, and the sample data."),
+                help="The lead chat link, the AI connection, sign-in and sample data."),
     ],
 }
 
@@ -70,12 +88,10 @@ if has_menu:
     who = f"Closer · {offer.closer_name}" if role == "closer" else f"Owner · {offer.business_name}"
     with st.sidebar:
         ui.wordmark()
-        ui.demo_switch(role)  # lets the presenter jump between the three views
-        st.caption("Demo access, no password. All people and businesses are invented.")
-        if llm.has_api_key():
-            st.badge(f"Live AI: {llm.MODEL}", icon=":material/bolt:", color="green")
-        else:
-            st.badge("Practice mode (no API key)", icon=":material/science:", color="orange")
+        ui.view_switch(role)
+        if account_role:  # signed in with Google
+            st.caption(st.user.email)
+            st.button("Sign out", key="sign_out", icon=":material/logout:", on_click=st.logout)
     ui.eyebrow(who)
     st.title(page.title)
 

@@ -26,7 +26,8 @@ PAUSE_SECONDS = 1  # a short gap between requests, to stay under the free tier's
 llm.FALLBACK_MODEL = llm.MODEL
 WAIT_AFTER_FAILURE = 30  # if the AI fails, wait this long and try the same step again
 PATIENT_TRIES = 4
-CLICKS_ONLY = 22  # invented: people who opened the chat link and never typed anything
+# Invented: how many days ago each visitor opened the chat link without typing anything.
+CLICK_DAYS_AGO = [1, 1, 2, 3, 3, 4, 5, 8, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 22, 23, 25, 26]
 
 # Words in the AI's question that tell us which scripted answer fits.
 TOPIC_WORDS = {
@@ -39,43 +40,43 @@ TOPIC_WORDS = {
 # outcome: "pending" (call not held yet), "closed", "not_closed" or "no_show".
 # stop_after: the lead leaves after this many messages (an abandoned chat).
 SCRIPTS = [
-    dict(name="Priya Nair", call_in_days=-1, call_at="10:00", outcome="closed", answers=dict(
+    dict(name="Priya Nair", call_in_days=-3, call_at="10:00", outcome="closed", answers=dict(
         why_now="My anchor client ended our contract last month and it was 60% of my design income. I need a real system for finding clients instead of hoping.",
         tried="I worked with a business coach two years ago and it paid for itself, and I've been posting on LinkedIn every week, but nothing consistent comes from it.",
         decision="It's my decision. I'm a one-person studio.",
         worth_it="Two new retainer clients in the next three months would make it clearly worth it. What exactly is included in the program?",
         start="Next week if possible. I've already blocked out Friday mornings for this.")),
-    dict(name="Marcus Bell", call_in_days=-2, call_at="14:00", outcome="closed", answers=dict(
+    dict(name="Marcus Bell", call_in_days=-6, call_at="14:00", outcome="closed", answers=dict(
         why_now="I went independent as an IT consultant in January and I have about two months of runway left. I need paying clients fast.",
         tried="Cold emails, around 200 of them, and I paid for a lead list that went nowhere. I got one small project out of all that.",
         decision="Just me, I make the calls for my business.",
         worth_it="If I could sign three clients on monthly support contracts I'd be stable. That is the whole goal.",
         start="Immediately. I can give this ten hours a week right now.")),
-    dict(name="Hannah Weiss", call_in_days=-3, call_at="11:30", outcome="closed", answers=dict(
+    dict(name="Hannah Weiss", call_in_days=-10, call_at="11:30", outcome="closed", answers=dict(
         why_now="My bookkeeping practice has been stuck at the same six clients for a year. I want to grow but I don't know what to do differently.",
         tried="I joined a networking group and I redid my website last spring. The website looks nice but nobody finds it.",
         decision="I decide on my own, although I usually talk big purchases through with my husband first.",
         worth_it="Getting to ten clients by the summer. How long is the program?",
         start="I could start at the beginning of next month, once tax season calms down.")),
-    dict(name="Elena Kowalski", call_in_days=-3, call_at="15:30", outcome="not_closed", answers=dict(
+    dict(name="Elena Kowalski", call_in_days=-12, call_at="15:30", outcome="not_closed", answers=dict(
         why_now="I'm a freelance copywriter and my income is fine, but it has been flat for two years and I'm getting bored of chasing one-off jobs.",
         tried="Mostly word of mouth. I read a couple of books about pricing but didn't change much.",
         decision="My partner and I share finances, so I would want to discuss it with her before committing to anything.",
         worth_it="I suppose moving from one-off jobs to a few monthly retainers. I'm not sure what number would feel worth it yet.",
         start="Maybe next month or the one after. There is no rush on my side.")),
-    dict(name="Aisha Karim", call_in_days=-5, call_at="10:00", outcome="not_closed", answers=dict(
+    dict(name="Aisha Karim", call_in_days=-17, call_at="10:00", outcome="not_closed", answers=dict(
         why_now="A friend recommended Maya Coaching. My translation business is okay, I'm mostly curious what coaching could add.",
         tried="Nothing really, clients have always just come through an agency I work with.",
         decision="I run it with a business partner and she handles the money side, so she would have the final say.",
         worth_it="Honestly I don't know. Maybe having direct clients instead of going through the agency.",
         start="Not sure. We would have to talk about it first. Is there a guarantee?")),
-    dict(name="Diego Santos", call_in_days=-6, call_at="14:00", outcome="no_show", answers=dict(
+    dict(name="Diego Santos", call_in_days=-20, call_at="14:00", outcome="no_show", answers=dict(
         why_now="I saw an ad and thought I'd take a look. I do some freelance video editing on the side of my job.",
         tried="Not much. I have a profile on a freelancer site.",
         decision="It would be up to me.",
         worth_it="More side income I guess. I haven't thought about a number.",
         start="Probably not this year. Maybe next year when work is quieter.")),
-    dict(name="Ben Lindqvist", call_in_days=-7, call_at="11:30", outcome="no_show", answers=dict(
+    dict(name="Ben Lindqvist", call_in_days=-24, call_at="11:30", outcome="no_show", answers=dict(
         why_now="Just browsing really. I'm thinking about freelancing someday.",
         tried="Nothing yet, I haven't started.",
         decision="Me.",
@@ -96,12 +97,12 @@ SCRIPTS = [
         worth_it="One signed contract before the current one ends, and a pipeline so I'm never in this spot again.",
         start="Within two weeks. I can do evenings and Saturday mornings.")),
     # Abandoned chats: these leads typed one or two messages and then left.
-    dict(name="Nora Jensen", stop_after=1, answers=dict(why_now="I want more clients for my illustration work.")),
-    dict(name="Leo Park", stop_after=1, answers=dict(why_now="Someone sent me this link, what is this exactly?")),
-    dict(name="Omar Haddad", stop_after=2, answers=dict(
+    dict(name="Nora Jensen", chat_days_ago=2, stop_after=1, answers=dict(why_now="I want more clients for my illustration work.")),
+    dict(name="Leo Park", chat_days_ago=6, stop_after=1, answers=dict(why_now="Someone sent me this link, what is this exactly?")),
+    dict(name="Omar Haddad", chat_days_ago=9, stop_after=2, answers=dict(
         why_now="My consulting income dropped a lot this year.", tried="I tried a few webinars. How much is it?")),
-    dict(name="Jess Turner", stop_after=1, answers=dict(why_now="Just checking this out before I book anything.")),
-    dict(name="Kai Brooks", stop_after=2, answers=dict(
+    dict(name="Jess Turner", chat_days_ago=16, stop_after=1, answers=dict(why_now="Just checking this out before I book anything.")),
+    dict(name="Kai Brooks", chat_days_ago=23, stop_after=2, answers=dict(
         why_now="I'm a freelance developer and I want steadier work.", tried="Job boards mostly.")),
 ]
 # Run the upcoming leads and the short abandoned chats first, so a cut-short run is still useful.
@@ -157,6 +158,7 @@ def run_lead(script: dict, offer) -> dict:
     record = dict(
         name=script["name"], source=llm.MODEL, chat_done=chat_done,
         call_in_days=script.get("call_in_days"), call_at=script.get("call_at"),
+        chat_days_ago=script.get("chat_days_ago", 1),
         outcome=script.get("outcome", "pending"),
         messages=[m.model_dump() for m in messages], score=None, brief=None,
     )
@@ -174,7 +176,7 @@ def main() -> None:
     offer = storage.load_offer()
     data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8")) if SAMPLE_FILE.exists() else {}
     data.setdefault("note", "Invented sample leads. Chats, scores and briefs by the real AI; outcomes and click counts invented.")
-    data["clicks_only"] = CLICKS_ONLY
+    data["click_days_ago"] = CLICK_DAYS_AGO
     data.setdefault("leads", [])
     done = {lead["name"] for lead in data["leads"]}
     for script in SCRIPTS:

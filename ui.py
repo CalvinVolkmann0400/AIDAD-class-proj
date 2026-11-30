@@ -97,12 +97,20 @@ def practice_banner() -> None:
                    title="Practice mode", icon=":material/science:")
 
 
+def load_data() -> tuple[list[Lead], list[str]]:
+    """The leads and link-click dates the dashboards should show.
+
+    The owner can switch the sample data off in Settings; then only real leads and clicks are returned.
+    """
+    with_samples = storage.get_setting("show_samples", "yes") == "yes"
+    return storage.list_leads(include_samples=with_samples), storage.click_dates(include_samples=with_samples)
+
+
 def sample_note(leads: list[Lead]) -> None:
-    """Say clearly when the numbers on a dashboard include the invented sample leads."""
-    samples = sum(lead.is_sample for lead in leads)
-    if samples:
-        st.caption(f":material/info: Includes sample data: {samples} invented leads with invented call results, "
-                   "so the dashboards have something to show. Their chats, scores and briefs came from the real AI.")
+    """Mark a dashboard whose numbers include sample data, so nobody takes them for real results."""
+    if any(lead.is_sample for lead in leads):
+        st.badge("Sample data is on", icon=":material/info:", color="orange",
+                 help="These numbers include the built-in sample leads. The owner can turn them off in Settings.")
 
 
 # ---------- Running AI steps safely ----------
@@ -149,17 +157,26 @@ def set_role(role: str | None, new_lead: bool = True) -> None:
     st.session_state.role = role
     if new_lead or "lead_token" not in st.session_state:
         st.session_state.lead_token = "new"
-        st.session_state.pop("click_counted", None)
+        st.session_state.pop("visit", None)  # a fresh chat counts as a fresh link click
 
 
-def demo_switch(current: str) -> None:
-    """A small control for the presenter to jump between the three views.
+def new_lead_chat() -> None:
+    """Start a fresh lead chat in this browser tab (used when previewing the lead's view)."""
+    set_role("lead")
+    st.query_params.clear()
 
-    A real lead would never see this: it exists so one person can demo all three roles.
+
+def view_switch(current: str) -> None:
+    """The "View as" control: preview the app as a lead, a closer or the owner.
+
+    app.py decides who may use it (st.session_state.can_switch). With sign-in set up,
+    that is only the owner; a lead who opens their chat link never gets it.
     """
+    if not st.session_state.get("can_switch"):
+        return
     chosen = st.segmented_control(
-        "Demo view", list(ROLE_LABELS), format_func=ROLE_LABELS.get, default=current, key=f"demo_switch_{current}",
-        help="For demos only. In a real version each person would sign in to their own view.",
+        "View as", list(ROLE_LABELS), format_func=ROLE_LABELS.get, default=current, key=f"view_switch_{current}",
+        help="Preview the app as a lead, a closer or the owner.",
     )
     if chosen and chosen != current:
         set_role(chosen, new_lead=False)

@@ -20,7 +20,8 @@ GUARDRAILS = """Rules you must always follow:
   Talk about money only as "have you invested in solving this before" or "what would make this worth it".
 - Never ask about or use age, gender, race, religion, health, disability, family status or nationality.
 - Use only what is written in the conversation and in the offer. Never invent facts or prices.
-- Never promise or guarantee results, and never say the program will work for the lead.
+- Never promise or guarantee results. Do not say or hint that the program or the closer will help,
+  fix or solve the lead's problem. You may acknowledge what they said, and nothing more.
 - Write plain text with no markdown."""
 
 
@@ -99,8 +100,9 @@ The six dimensions, in this order and with exactly these names:
 - commitment: how willing they are to do the work and to start
 
 For each dimension give a one-sentence reason and a quote. The quote must be copied character for
-character from ONE lead message: no rewording, no "...", no added words. If the lead said nothing
-relevant, give score 0 and an empty quote. Set enough_information to false if the lead said too
+character from ONE lead message: no rewording, no "...", no added words. Keep it short: the one
+sentence or part of a sentence that best shows the point, 25 words at most, never a whole long
+message. If the lead said nothing relevant, give score 0 and an empty quote. Set enough_information to false if the lead said too
 little to score fairly.
 
 {GUARDRAILS}
@@ -187,7 +189,8 @@ about a lead who just finished a chat with the AI assistant.
 
 Write:
 - summary_lines: exactly three short lines (who the lead is and what they want; why now; how ready they are)
-- key_quotes: two to four quotes copied character for character from the LEAD's messages
+- key_quotes: two to four short quotes (one sentence each, 25 words at most) copied character for
+  character from the LEAD's messages
 - unknowns: the important things the lead did not say, which {offer.closer_name} should ask on the call
 - opening_line: one natural sentence {offer.closer_name} could open the call with, built on the lead's own words
 

@@ -58,9 +58,32 @@ def funnel(leads: list[Lead], clicks: int) -> list[Stage]:
         Stage("Finished the chat", len(finished), len(started)),
         Stage("Booked a call", len(booked), len(finished)),
         Stage("Showed up to the call", len(showed), len(held), "calls that have a recorded result",
-              f"{waiting} booked calls have not happened yet, so they are not counted here."),
+              f"{waiting} booked calls have no recorded result yet, so they are not counted here."),
         Stage("Closed", len(closed), len(showed)),
     ]
+
+
+def week_start(day: date) -> date:
+    """The Monday of the week a day falls in."""
+    return day - timedelta(days=day.weekday())
+
+
+def weekly(leads: list[Lead], click_dates: list[str], today: date, weeks: int = 4) -> list[dict]:
+    """The funnel for each of the last few weeks, oldest first.
+
+    A lead belongs to the week they opened the chat, so a row follows one week's
+    visitors all the way down, even if their call happened later.
+    """
+    rows = []
+    for back in range(weeks - 1, -1, -1):
+        monday = week_start(today) - timedelta(weeks=back)
+        in_week = [lead for lead in leads if week_start(date.fromisoformat(lead.created_at[:10])) == monday]
+        clicks = sum(week_start(date.fromisoformat(when[:10])) == monday for when in click_dates)
+        stages = funnel(in_week, clicks)
+        row = {"week": monday}
+        row.update(zip(["clicks", "started", "finished", "booked", "showed", "closed"], [s.count for s in stages]))
+        rows.append(row)
+    return rows
 
 
 def biggest_leak(stages: list[Stage]) -> Stage | None:

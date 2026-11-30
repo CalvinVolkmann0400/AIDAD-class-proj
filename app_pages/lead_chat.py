@@ -14,24 +14,31 @@ from models import Lead, Message
 offer = storage.load_offer()
 lead = storage.get_lead_by_token(st.session_state.lead_token)
 
-# ----- The top of the page: the brand on the left, the presenter's demo switch on the right -----
-brand_side, demo_side = st.columns([3, 2], vertical_alignment="center")
+PRIVACY_NOTE = (f"Your answers are saved and shared with {offer.closer_name} to prepare for your call. "
+                "This chat is run by an AI service, so please leave out sensitive details such as "
+                "health or bank information.")
+
+# ----- The top of the page. The "View as" control only appears for an owner previewing this view. -----
+brand_side, switch_side = st.columns([3, 2], vertical_alignment="center")
 with brand_side:
     ui.eyebrow(f"Before your call with {offer.closer_name}")
-with demo_side:
-    ui.demo_switch("lead")  # for demos only; a real lead would not get this
+with switch_side:
+    ui.view_switch("lead")
 st.title(offer.business_name)
 ui.practice_banner()
 
 # ----- Step 1: a new visitor. Count the click, ask their name, then start the chat. -----
 if lead is None:
-    if not st.session_state.get("click_counted"):
-        storage.add_click()  # the top of the owner's funnel: somebody opened the link
-        st.session_state.click_counted = True
+    # Each visit gets a random code in the address bar, so a page refresh is not counted twice.
+    if "visit" not in st.session_state:
+        st.session_state.visit = st.query_params.get("v") or secrets.token_urlsafe(6)
+        storage.add_click(visit=st.session_state.visit)  # the top of the owner's funnel
+    st.query_params["v"] = st.session_state.visit
     st.write(f"Our AI assistant has a few short questions so {offer.closer_name} can prepare. "
              "It takes about three minutes, and then you pick a time for your call.")
     with st.form("welcome", width=420):
         name = st.text_input("Your first and last name", max_chars=60)
+        st.caption(PRIVACY_NOTE)
         if st.form_submit_button("Start the chat", type="primary") and name.strip():
             lead = storage.save_lead(
                 Lead(
@@ -45,7 +52,7 @@ if lead is None:
             st.rerun()
     st.stop()
 
-st.query_params["lead"] = lead.token  # so refreshing the page keeps the same chat
+st.query_params.from_dict({"lead": lead.token})  # so refreshing the page keeps the same chat
 
 # ----- Step 2: the chat, inside the rounded chat card. -----
 card = st.container(key="chat_card")
@@ -85,7 +92,7 @@ if lead.chat_done and not lead.call_time:
     day = st.pills("Day", list(slots), key="call_day", default=next(iter(slots)),
                    format_func=lambda d: date.fromisoformat(d).strftime("%a %d %b"))
     if day:
-        time = st.pills("Time", slots[day], key=f"call_time_{day}")
+        time = st.pills(f"Time ({storage.CALL_TIMEZONE})", slots[day], key=f"call_time_{day}")
         if st.button("Confirm my call", key="confirm_call", type="primary", disabled=not time):
             chosen = f"{day} {time}"
             if chosen in {other.call_time for other in storage.list_leads()}:
@@ -97,10 +104,11 @@ if lead.chat_done and not lead.call_time:
 elif lead.chat_done:
     first_name = lead.name.split()[0]
     st.success(f"You're all set, {first_name}. Your call with {offer.closer_name} is confirmed for "
-               f"{ui.nice_time(lead.call_time)}.", icon=":material/event_available:")
-    # For demos only: lets the presenter play another lead without leaving this page.
-    st.button("Start another lead chat (demo)", key="another_lead", type="tertiary", icon=":material/restart_alt:",
-              on_click=ui.set_role, args=("lead",))
+               f"{ui.nice_time(lead.call_time)} {storage.CALL_TIMEZONE}.", icon=":material/event_available:")
+    if st.session_state.get("can_switch"):  # only for someone previewing this view, never for a real lead
+        st.button("Start a new chat", key="another_lead", type="tertiary", icon=":material/restart_alt:",
+                  on_click=ui.new_lead_chat)
 
+st.caption(PRIVACY_NOTE)
 st.caption("Powered by")
 ui.wordmark()

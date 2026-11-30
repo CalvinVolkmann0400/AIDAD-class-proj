@@ -54,6 +54,33 @@ def test_clicks_are_counted(tmp_path):
     assert storage.count_clicks(db) == 2
 
 
+def test_the_same_visit_is_only_counted_once(tmp_path):
+    db = tmp_path / "test.db"
+    storage.add_click(db, visit="abc")
+    storage.add_click(db, visit="abc")  # the same person refreshing the page
+    storage.add_click(db, visit="xyz")
+    assert storage.count_clicks(db) == 2
+
+
+def test_sample_leads_and_clicks_can_be_left_out(tmp_path):
+    db = tmp_path / "test.db"
+    storage.save_lead(make_lead("real"), db)
+    storage.save_lead(make_lead("sample", is_sample=True), db)
+    storage.add_click(db)
+    storage.add_click(db, is_sample=True)
+    assert len(storage.list_leads(db)) == 2 and len(storage.list_leads(db, include_samples=False)) == 1
+    assert storage.count_clicks(db) == 2 and storage.count_clicks(db, include_samples=False) == 1
+
+
+def test_settings_are_remembered_and_survive_a_reset(tmp_path):
+    db, sample = tmp_path / "test.db", tmp_path / "sample.json"
+    write_sample_file(sample)
+    assert storage.get_setting("show_samples", "yes", db) == "yes"
+    storage.set_setting("show_samples", "no", db)
+    storage.reset_to_sample_data(TODAY, db, sample)
+    assert storage.get_setting("show_samples", "yes", db) == "no"
+
+
 def test_free_slots_skip_taken_times_and_weekends():
     taken = [make_lead(call_time="2026-11-18 10:00"), make_lead(call_time="2026-11-18 11:30")]
     slots = storage.free_slots(taken, TODAY)  # TODAY is Tuesday 17 November 2026
@@ -72,7 +99,8 @@ def write_sample_file(path):
               "outcome": "closed", "messages": [{"role": "ai", "text": "Hi"}, {"role": "lead", "text": "Hello"}],
               "score": None, "brief": None}
     abandoned = dict(record, name="Leo Park", chat_done=False, call_in_days=None, call_at=None, outcome="pending")
-    path.write_text(json.dumps({"clicks_only": 3, "leads": [record, abandoned]}), encoding="utf-8")
+    abandoned["chat_days_ago"] = 9
+    path.write_text(json.dumps({"click_days_ago": [1, 8, 15], "leads": [record, abandoned]}), encoding="utf-8")
 
 
 def test_sample_data_loads_once_with_dates_around_today(tmp_path):
@@ -84,6 +112,8 @@ def test_sample_data_loads_once_with_dates_around_today(tmp_path):
     assert len(leads) == 2 and all(lead.is_sample for lead in leads.values())
     assert leads["Priya Nair"].call_time == "2026-11-16 10:00"  # one day before "today"
     assert leads["Leo Park"].call_time == ""  # never finished the chat, so no call
+    assert leads["Leo Park"].created_at.startswith("2026-11-08")  # nine days before "today"
+    assert sorted(when[:10] for when in storage.click_dates(db))[:2] == ["2026-11-02", "2026-11-08"]
     assert storage.count_clicks(db) == 5  # 3 click-only visitors plus the 2 leads
 
 

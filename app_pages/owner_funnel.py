@@ -1,13 +1,14 @@
 """Owner: the whole sales funnel, level by level, so the biggest leak is easy to see."""
 
+from datetime import date
+
 import streamlit as st
 
 import metrics
-import storage
 import ui
 
-leads = storage.list_leads()
-stages = metrics.funnel(leads, storage.count_clicks())
+leads, click_dates = ui.load_data()
+stages = metrics.funnel(leads, len(click_dates))
 leak = metrics.biggest_leak(stages)
 clicks, closed = stages[0].count, stages[-1].count
 ui.sample_note(leads)
@@ -43,6 +44,29 @@ for number, stage in enumerate(stages, start=1):
                 rate.caption(stage.note)
             if stage is leak:
                 rate.badge("Biggest leak", icon=":material/water_drop:", color="red")
+
+# ----- The same funnel, week by week -----
+st.subheader("Week by week")
+st.caption("Each week follows the people who opened the link that week, so a leak that is getting worse shows up here.")
+weeks = metrics.weekly(leads, click_dates, date.today())
+with_clicks = [week for week in weeks if week["clicks"]]
+if len(with_clicks) >= 2:
+    now, before = (week["started"] / week["clicks"] for week in with_clicks[-1:-3:-1])
+    direction = "up from" if now > before else "down from" if now < before else "the same as"
+    st.write(f"This week **{ui.percent(now)}** of visitors started the chat, {direction} {ui.percent(before)} the week before.")
+st.bar_chart(
+    [{"Week starting": str(week["week"]), "Clicked the link": week["clicks"], "Started the chat": week["started"],
+      "Booked a call": week["booked"]} for week in weeks],
+    x="Week starting", y=["Clicked the link", "Started the chat", "Booked a call"], stack=False, height=320,
+    alt="Bar chart of link clicks, chats started and calls booked for each of the last four weeks",
+)
+st.dataframe(
+    [{"Week starting": week["week"].strftime("%d %b"), "Clicked": week["clicks"], "Started": week["started"],
+      "Finished": week["finished"], "Booked": week["booked"], "Showed": week["showed"], "Closed": week["closed"],
+      "Started, % of clicks": ui.percent(week["started"] / week["clicks"] if week["clicks"] else None)}
+     for week in weeks],
+    hide_index=True, alt="The funnel counts for each of the last four weeks",
+)
 
 # ----- Does the AI's score predict anything? -----
 st.subheader("Results by score band")

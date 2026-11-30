@@ -8,7 +8,7 @@ import metrics
 import storage
 import ui
 
-leads = storage.list_leads()
+leads, _ = ui.load_data()
 today = date.today()
 ui.sample_note(leads)
 

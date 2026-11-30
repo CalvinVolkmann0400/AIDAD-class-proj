@@ -13,3 +13,6 @@ __pycache__/
 
 # Local tool settings
 .claude/
+
+# Sign-in and host secrets: never commit
+.streamlit/secrets.toml
