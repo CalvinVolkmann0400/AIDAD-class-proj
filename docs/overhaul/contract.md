@@ -102,6 +102,22 @@ Pages use only these for anything that repeats. Names are fixed; internals are t
 
 Removed: `view_switch`, `set_role`'s "View as" use.
 
+Added during the build (pages use these rather than drawing their own):
+
+| Helper | What it draws |
+|---|---|
+| `funnel_chart(stages, takeaway=None, title=..., key="funnel")` | ranked bars, one hue, biggest leak in pink; takes `metrics.Stage` objects |
+| `weekly_charts(weeks, key="weekly")` | leads (columns) and close rate (line), two charts on the same weeks; takes `metrics.weekly` rows |
+| `score_band_chart(bands, key="bands")` | close rate by band, bands in order, count shown; takes `metrics.rates_by_band` rows |
+| `kpi_row(kpis, key="overview_kpis")` | a row of `stat_tile`s |
+| `lead_row(title, detail, stage, key, selected=False, action="Open") -> bool` | one list row with its journey track; True when opened |
+| `social_post(business_name, caption, link_label=..., key="post") -> bool` | the generic social post; True when the link is tapped |
+| `booking_card(slots, key="booking", title=...) -> str \| None` | day and time pickers; returns `"YYYY-MM-DD HH:MM"` once confirmed |
+| `ending_card(kind, title, body, detail="")` | `"booked"` or `"not_fit"` ending |
+| `status_badge`, `outcome_badge`, `qualified_badge`, `empty_state`, `journey_label`, `money`, `format_value` | small pieces |
+
+Container keys the pages must use are listed in `DESIGN.md`.
+
 ## 7. Pages and routing (`app.py`, `auth.py`)
 
 | Role | Pages (default first) |
