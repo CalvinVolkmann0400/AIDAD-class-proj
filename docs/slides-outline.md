@@ -1,5 +1,9 @@
 # Milestone II check-in — slide outline
 
+> These notes are from the Milestone II check-in. The counts below are current, but slides 8 and 9
+> (remaining tasks) describe the state on 17 November. For what is built and what is left now, see
+> `docs/remaining-tasks.md`.
+
 Nine slides, about five minutes plus a two-minute demo. The order follows the four points
 in the assignment. Text under **Say** is written the way I would say it; shorten freely.
 Screenshots are in `docs/screenshots/` (they are tall, so crop them to fit).
@@ -52,7 +56,7 @@ chat link. The AI does the judgement; my code does the checking and the numbers.
 - Python, managed with **uv**
 - **Streamlit** for the screens · **Pydantic** for data shapes · **SQLite** for saving · **pytest** for tests
 - **Google Gemini** (free tier) for the AI
-- About 1,900 lines of Python in 18 small files (comments and prompts included), plus 39 tests
+- About 2,100 lines of Python in 20 small files (comments and prompts included), plus 65 tests
 
 **Say:** "`app.py` works out who you are and only loads that person's pages. The pages never
 talk to the AI directly. They call the engine, and exactly one function in `llm.py` makes the
@@ -142,4 +146,4 @@ real ones."
 - **How do you stop a lead from seeing the closer's pages?** The lead's link only loads the chat page; the other pages are not in that session's page list. But there is no password on the closer and owner views yet. That is first on my list.
 - **Did you write all the code?** I built it with heavy AI assistance and I am working through it file by file (`docs/code-walkthrough.md`). I can explain what each file does.
 - **Is real personal data used?** No. Every person and business is invented, because free-tier content may be used by Google.
-- **How is it tested?** pytest, 39 tests: quote checking, totals and bands, the funnel numbers, saving and loading, and the AI call with a fake client (retries, fallback model, timeout).
+- **How is it tested?** pytest, 65 tests, including runs of every screen: quote checking, totals and bands, the funnel numbers, saving and loading, and the AI call with a fake client (retries, fallback model, timeout).

@@ -49,11 +49,12 @@ for number, stage in enumerate(stages, start=1):
 st.subheader("Week by week")
 st.caption("Each week follows the people who opened the link that week, so a leak that is getting worse shows up here.")
 weeks = metrics.weekly(leads, click_dates, date.today())
-with_clicks = [week for week in weeks if week["clicks"]]
-if len(with_clicks) >= 2:
-    now, before = (week["started"] / week["clicks"] for week in with_clicks[-1:-3:-1])
+# Compare the last two complete weeks (the current week is still filling up).
+last_week, week_before = weeks[-2], weeks[-3]
+if last_week["clicks"] and week_before["clicks"]:
+    now, before = last_week["started"] / last_week["clicks"], week_before["started"] / week_before["clicks"]
     direction = "up from" if now > before else "down from" if now < before else "the same as"
-    st.write(f"This week **{ui.percent(now)}** of visitors started the chat, {direction} {ui.percent(before)} the week before.")
+    st.write(f"Last week **{ui.percent(now)}** of visitors started the chat, {direction} {ui.percent(before)} the week before.")
 st.bar_chart(
     [{"Week starting": str(week["week"]), "Clicked the link": week["clicks"], "Started the chat": week["started"],
       "Booked a call": week["booked"]} for week in weeks],

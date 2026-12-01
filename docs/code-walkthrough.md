@@ -51,7 +51,10 @@ and the SQLite database (`sunsettr.db`).
 - The `?` marks in the SQL are placeholders. Values are passed separately, which is the safe way
   to put data into SQL.
 - `list_leads()`, `get_lead()`, `get_lead_by_token()` read leads back as `Lead` objects.
-- `add_click()` and `count_clicks()` feed the top of the owner's funnel.
+- `add_click()`, `click_dates()` and `count_clicks()` feed the top of the owner's funnel. Each visit
+  carries a random code, so the same visit is never counted twice.
+- `get_setting()` and `set_setting()` keep small settings in the `notes` table, for example whether
+  the dashboards show sample data.
 - `free_slots()` lists the call times a lead can still pick: the next five weekdays, four slots a
   day, minus the times other leads already have.
 - `ensure_sample_data()` loads `sample_data.json` once a day. The file stores each call as "so many
@@ -130,6 +133,8 @@ and the SQLite database (`sunsettr.db`).
 - "Showed up" is measured out of calls **that have a recorded result**, not all booked calls,
   because calls that have not happened yet cannot be a no-show.
 - `biggest_leak()` is the stage with the lowest rate.
+- `weekly()` runs the same funnel once per week for the last four weeks. A lead belongs to the week they
+  opened the chat, so each row follows one week's visitors all the way down.
 - `show_rate()`, `close_rate()` and `rates_by_band()` are a few lines each. `rates_by_band()` is
   the check on whether the AI's score means anything.
 - `upcoming_calls()`, `past_calls()` and `needs_attention()` decide what the closer sees.
@@ -164,7 +169,9 @@ just "pass in the thing you depend on, so you can swap it".
   `st.navigation(PAGES[role], ...)` registers only those pages, so a lead's session simply does
   not contain the closer's or owner's pages.
 - The lead and the start screen get `position="hidden"` (no menu at all); the closer and the
-  owner get a sidebar with the wordmark and the **Demo view** switch.
+  owner get a sidebar with the wordmark and, where allowed, the **View as** control.
+- When sign-in is set up, `auth.account_role()` says which workspace the signed-in person gets.
+  A closer always lands in the closer workspace; only an owner may preview the other views.
 - `ui.brand()` is called once here, so every page gets the Sunsettr styling.
 - This is role separation, not security: there are no passwords yet. That is the first item in
   `docs/remaining-tasks.md`.
@@ -179,7 +186,7 @@ just "pass in the thing you depend on, so you can swap it".
 - `ask_for_retry()` sets a flag in `st.session_state`; on the next rerun the page sees the flag
   and runs the AI step again.
 - `generate_missing()` asks the AI for a lead's score and brief if they are not there yet, and saves them.
-- `set_role()` and `open_lead()` move between roles and pages. `demo_switch()` draws the
+- `set_role()` and `open_lead()` move between roles and pages. `view_switch()` draws the
   Lead / Closer / Owner control that lets one presenter show all three views; a real lead would not have it.
 - `BRAND_CSS`, `brand()`, `wordmark()`, `eyebrow()` and `bar()` hold the small amount of styling the
   theme file cannot express: the two-colour wordmark, the label with the pink dash, the pink progress
@@ -206,7 +213,7 @@ All of them follow the same pattern: read what is needed from the database, deci
 | `owner_funnel.py` | owner | Headline numbers, one row per funnel level, the biggest leak, results by score band |
 | `owner_leads.py` | owner | Every lead in a table; pick a row to open the lead file |
 | `offer.py` | owner | A form whose Save button writes `offer.json`, with the raw file beside it |
-| `settings.py` | owner | The lead chat link, the AI connection test, and resetting to the sample data |
+| `settings.py` | owner | The lead chat link, the AI connection test, the sign-in status, and showing, hiding or resetting the sample data |
 
 Things worth noticing:
 
@@ -218,7 +225,26 @@ Things worth noticing:
 
 ---
 
-## 10. `seed.py` and `sample_data.json` — the sample leads
+## 10. `auth.py` and `export.py` — sign-in and downloads
+
+**`auth.py`** is three small functions around Streamlit's built-in Google login:
+
+- `is_configured()` is True once the secrets file has an `[auth]` section. Until then the app runs
+  in local mode and the start screen opens any workspace.
+- `role_for(email, owner_emails, closer_emails)` turns an email address into "owner", "closer" or
+  nothing. It is plain Python, so it is easy to test.
+- `account_role()` asks Streamlit who is signed in (`st.user`) and looks them up in the `[roles]` lists.
+
+The app never sees a password: Google checks who the person is and Streamlit hands the app a
+verified email address.
+
+**`export.py`** builds text for the two download buttons: `brief_as_text()` (one lead's brief) and
+`leads_as_csv()` (every lead with scores and call results, using Python's built-in `csv` module so
+commas and quotes in names are handled correctly).
+
+---
+
+## 11. `seed.py` and `sample_data.json` — the sample leads
 
 `seed.py` is a one-off script, not part of the running app. It plays scripted invented leads
 against the real AI (the lead's answers are scripted, the AI's questions, scores and briefs are
@@ -227,7 +253,7 @@ You do not need to run it again.
 
 ---
 
-## 11. `tests/` — proof that the checks work
+## 12. `tests/` — proof that the checks work
 
 Run `uv run pytest`. Each function starting with `test_` is one check.
 
@@ -238,6 +264,10 @@ Run `uv run pytest`. Each function starting with `test_` is one check.
   retried, a hanging call times out.
 - `test_storage.py` — whatever is saved comes back the same ("round trip"), clicks are counted,
   sample data loads with dates around today. Uses a temporary folder so the real database is never touched.
+- `test_export.py` and `test_auth.py` — the downloads contain the right content; email addresses map to the right workspace.
+- `test_app.py` — drives the real screens with Streamlit's `AppTest`: every page opens, a lead cannot reach
+  the other workspaces, and a whole lead chat runs from name to booked call. It uses a throwaway database
+  and the practice AI, which is why the full test run takes about two minutes.
 
 **A good first exercise:** add a test to `test_metrics.py` with two leads who both closed, and
 check that `close_rate` is 1.

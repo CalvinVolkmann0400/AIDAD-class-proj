@@ -1,7 +1,8 @@
 # Two-minute live demo script
 
 The path: **start screen → lead chat (two answers, live) → closer dashboard → one lead's brief → owner funnel.**
-You move between the three views with the **Demo view** switch (Lead / Closer / Owner), which is on every page.
+You move between the three views with the **View as** control (Lead / Closer / Owner).
+This script is for the laptop copy in local mode. On the hosted copy, sign in as the owner first; the rest is the same.
 
 Typing two answers shows the AI really choosing its questions. Everything after that reads
 saved leads from the database, so it cannot stall.
@@ -15,7 +16,7 @@ saved leads from the database, so it cannot stall.
    ```
 
 2. The browser opens at `http://localhost:8501` on the **start screen** with three cards: Lead, Closer, Owner.
-3. Click **Continue as the owner**, open **Settings**, and click **Test the AI connection**.
+3. Click **Open the owner workspace**, open **Settings**, and click **Test the AI connection**.
    - "success" means the live chat is safe to try.
    - If it fails or takes more than about 10 seconds, skip Step 1 below and start at Step 2.
 4. Refresh the page (F5) to get back to the start screen.
@@ -25,7 +26,7 @@ saved leads from the database, so it cannot stall.
 
 ### Step 1 — the lead's view, live (about 45 seconds)
 
-On the start screen click **Open the lead's chat link**.
+On the start screen click **Open the lead chat**.
 
 **Say:** "This is all a lead ever sees: one chat, no menu. Notice the first message says it's an AI."
 
@@ -52,7 +53,7 @@ and click **Confirm my call**. The new lead then shows up on the closer's dashbo
 
 ### Step 2 — the closer's view (about 40 seconds)
 
-In the **Demo view** switch at the top right of the chat, click **Closer**.
+In the **View as** control at the top right of the chat, click **Closer**.
 
 **Say:** "This is Jordan, the closer. Numbers at the top, then today's and upcoming calls. Each
 call has the lead's score and one line about them."
@@ -67,12 +68,13 @@ quote for each, and my code checked every quote really appears in the chat."
 
 ### Step 3 — the owner's view (about 35 seconds)
 
-In the **Demo view** switch in the sidebar, click **Owner**.
+In the **View as** control in the sidebar, click **Owner**.
 
 **Say:** "And this is the owner. The funnel goes level by level: who clicked the link, who started
 the chat, who finished, who booked a call, who showed up, who bought. The app marks the biggest leak."
 
-Point at the pink **Biggest leak** box, then scroll to **Results by score band**.
+Point at the pink **Biggest leak** box, scroll past **Week by week** (the same funnel for each of the last
+four weeks), and stop at **Results by score band**.
 
 **Say:** "This last table is the honest test of the idea: do higher scores show up and close more?
 Right now it's sample data, so it's an illustration. Collecting real results is my next step."
@@ -95,9 +97,10 @@ honest message.
 
 - The closer and owner pages never call the AI, so Steps 2 and 3 always work.
 - Refreshing a closer or owner page sends you back to the start screen (there is no real sign-in). Just pick the role again.
-- Switching from Lead to Closer and back keeps the same lead chat. To play a second lead, finish the first one and click **Start another lead chat (demo)**.
+- Switching from Lead to Closer and back keeps the same lead chat. To play a second lead, finish the first one and click **Start a new chat**.
 - The lead's chat survives a refresh, because its link contains that lead's personal code.
-- Dashboards say "Includes sample data" at the top. If asked: the sample leads' chats, scores and briefs came from the real AI; their call results are invented.
+- Dashboards show a "Sample data is on" badge. If asked: the sample leads' chats, scores and briefs came from the real AI; their call results are made up. **Settings → Show sample data** turns them off to show real leads only.
+- Two things worth showing if there is time: **Download brief** on a lead's file, and **Export to CSV** on the owner's Leads page.
 
 ## Rehearse
 

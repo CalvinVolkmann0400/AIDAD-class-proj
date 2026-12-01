@@ -1,30 +1,24 @@
-# Sunsettr (class version) — OIM 3641 project
+# Sunsettr — OIM 3641 project
 
-A small Python app that shows one idea: **a sales lead chats with an AI, the AI scores the
-lead, and the salesperson (the "closer") gets a one-page brief before the call.** The business
-owner sees the whole funnel, from link clicks to closed deals.
+A Python app for businesses that sell on sales calls. **Before each call, an AI assistant chats
+with the lead, scores how ready they are, and hands the salesperson (the "closer") a one-page
+brief.** The business owner sees the whole funnel, from link click to closed deal.
 
-It is the class-sized version of a startup idea. Everything in it is invented: the business
-("Maya Coaching"), the closer ("Jordan") and every lead.
+It is the class-sized MVP of a startup idea. The business ("Maya Coaching"), the closer
+("Jordan") and the sample leads are invented.
 
 ## Three people, three views
 
 | Who | How they get in | What they see |
 |---|---|---|
-| **Lead** | The lead chat link (`…/?lead=new`) | Only the chat. No menu, no score, no brief. The AI says it is an AI, asks 5 to 7 questions, answers questions only from the offer file, and then the lead picks their own call time from the free slots. |
-| **Closer** | "Continue as Jordan" on the start screen | **Dashboard** (their numbers, upcoming calls with links to each brief, score and chat log, and what needs attention), **Call calendar** (upcoming calls by day, history, recording call results), **Lead file** (brief, score, chat log for one lead). |
-| **Owner** | "Continue as the owner" on the start screen | **Funnel** (link clicks → chat started → chat finished → call booked → showed up → closed, with the biggest leak marked, plus results by score band), **Leads and chat logs**, **Lead file**, **Offer file**, **Settings**. |
+| **Lead** | The lead chat link (`…/?lead=new`) | Only the chat. The AI says it is an AI, asks 5 to 7 questions, and answers questions only from the offer file. Then the lead picks a call time from the free slots. No account needed. |
+| **Closer** | Signs in with Google | **Dashboard** (their numbers, upcoming calls with links to each brief, score and chat log, and what needs attention), **Call calendar** (upcoming calls by day, history, recording call results), **Lead file** (brief, score and chat log for one lead, with a download of the brief). |
+| **Owner** | Signs in with Google | **Funnel** (link clicks → chat started → chat finished → call booked → showed up → closed, with the biggest leak marked, a week-by-week view, and results by score band), **Leads and chat logs** (with CSV export), **Lead file**, **Offer file**, **Settings**. |
 
-There is no real sign-in yet: the start screen is demo access, and it says so on screen. Every view
-also has a small **Demo view** switch (Lead / Closer / Owner) so one person can present all three.
-
-## The look
-
-The app follows the Sunsettr design language: cream page, ink text and ink buttons, pink and
-orange only as accents, one typeface (DM Sans) with heavy headings, square corners, and the chat
-as the one rounded card with a solid offset shadow. Most of it is set in `.streamlit/config.toml`;
-the few things the theme file cannot express (the wordmark, chat bubbles, pink bars) are a short
-block of CSS at the top of `ui.py`.
+**Sign-in** uses Streamlit's built-in login with Google. It switches on once the secrets file has
+an `[auth]` section (see [docs/hosting-and-sign-in.md](docs/hosting-and-sign-in.md)). Without it
+the app runs in **local mode**: the start screen opens any workspace, and a **View as** control
+switches between the three views. With sign-in on, only the owner gets **View as**.
 
 ## How to run it
 
@@ -40,7 +34,7 @@ uv run streamlit run app.py
 
 The app opens in your browser at `http://localhost:8501`.
 
-Run the tests:
+Run the tests (about two minutes, because some of them drive the real screens):
 
 ```bash
 uv run pytest
@@ -62,19 +56,20 @@ Google AI Studio. Check that it works with:
 uv run python llm.py
 ```
 
-It prints `success` or a short reason. It never prints the key.
+It prints `success` or a short reason. It never prints the key. On a hosted copy the key goes
+in the host's secrets box instead.
 
 **No key? The app still runs.** The dashboards, the calendar and every saved lead work without
 the AI, because they read from the database. New chats then use **practice mode**: a fixed
-script instead of the AI, with a yellow banner saying so.
+script instead of the AI, with a banner saying so.
 
 ### Sample data
 
-The first time the app starts it loads `sample_data.json` into the database: invented leads
-with different strengths, some who left mid-chat, and invented call results. Their chats,
-scores and briefs were produced by the real AI (`seed.py` is the script that made them). The
-dashboards label this as sample data. Real chats you run are added on top. The owner's
-Settings page can reset everything back to the sample data.
+The first time the app starts each day it loads `sample_data.json` into the database: sample
+leads of different strengths spread over four weeks, some who left mid-chat, and call results.
+Their chats, scores and briefs were produced by the real AI (`seed.py` is the script that made
+them); their call results, dates and link clicks are made up. Dashboards that include them show
+a "Sample data is on" badge, and the owner can switch them off in Settings to see real leads only.
 
 ## Architecture
 
@@ -82,20 +77,22 @@ Settings page can reset everything back to the sample data.
             Browser
                |
    app.py                         decides the role (lead, closer, owner) and that role's pages
+   auth.py                        who is signed in (Google), and which workspace they get
    app_pages/                     one small file per page
-   ui.py                          shared on-screen helpers
+   ui.py                          shared on-screen helpers and the brand styling
                |
-      +--------+---------+
-      |                  |
-  engine.py          metrics.py   funnel, show rate, close rate, upcoming calls (plain Python)
-  the 3 AI tasks:
-  chat, score, brief
-  + quote check, total, band
+      +--------+---------+-----------------+
+      |                  |                 |
+  engine.py          metrics.py        export.py
+  the 3 AI tasks:    funnel, weekly    brief as text,
+  chat, score, brief view, show and    leads as CSV
+  + quote check,     close rates
+  total, band        (plain Python)
       |                  |
    llm.py            storage.py
   the ONE AI call     offer.json        what the AI may answer from
-  timeout, retries    sunsettr.db       SQLite: leads, link clicks
-      |               sample_data.json  invented sample leads
+  timeout, retries    sunsettr.db       SQLite: leads, link clicks, settings
+      |               sample_data.json  the sample leads
   Google Gemini
   (free tier)
 
@@ -132,30 +129,42 @@ In a few sentences:
   (it must appear in the lead's own messages, otherwise it is removed and flagged), whether the lead
   said enough to score at all, a hard stop after seven questions, and every number on the dashboards.
 - **Guardrails in the prompts:** the first message says it is an AI; prices come only from the
-  offer file; anything not in the offer file is "Jordan will cover that on the call"; no questions
-  about income, ability to pay, or protected characteristics.
+  offer file; anything not in the offer file is "Jordan will cover that on the call"; no promises
+  of results; no questions about income, ability to pay, or protected characteristics.
 - **When the AI fails:** the app shows an honest error and a **Try again** button. It never
   fills the gap with made-up content. If scoring fails right after a chat, the closer gets a
   "Generate now" button on that lead's file.
+- **Privacy:** the lead page says that answers are saved, shared with the closer and handled by
+  an AI service, and asks leads to leave out sensitive details.
+
+## The look
+
+The app follows the Sunsettr design language: cream page, ink text and ink buttons, pink and
+orange only as accents, one typeface (DM Sans) with heavy headings, square corners, and the chat
+as the one rounded card with a solid offset shadow. Most of it is set in `.streamlit/config.toml`;
+the few things the theme file cannot express (the wordmark, chat bubbles, pink bars) are a short
+block of CSS at the top of `ui.py`.
 
 ## Folder guide
 
 ```
 app.py               entry point: works out the role and shows that role's pages
+auth.py              Google sign-in: who is signed in and which workspace they get
 app_pages/           start, lead_chat, closer_dashboard, closer_calendar, lead_file,
                      owner_funnel, owner_leads, offer, settings
-ui.py                shared on-screen helpers (brand styling, demo switch, spinner, error + Try again,
+ui.py                shared on-screen helpers (brand styling, "View as", spinner, error + Try again,
                      score and brief display)
-.streamlit/config.toml   the theme: colours, font, square corners
 engine.py            prompts, the three AI tasks, quote check, total and band
-metrics.py           funnel and dashboard numbers
+metrics.py           funnel, weekly view and dashboard numbers
+export.py            the brief as a text file, all leads as a CSV file
 llm.py               the single AI call (timeout, retries, errors)
 models.py            Pydantic data shapes
-storage.py           offer file, SQLite database, sample data loading
+storage.py           offer file, SQLite database, settings, sample data loading
 fake_ai.py           scripted "practice mode" AI
 seed.py              made sample_data.json with the real AI
-offer.json           the invented offer
-sample_data.json     the invented sample leads
-tests/               pytest tests
-docs/                presentation notes, demo script, code walkthrough, screenshots
+offer.json           the offer the AI answers from
+sample_data.json     the sample leads
+.streamlit/config.toml   the theme: colours, font, square corners
+tests/               pytest tests, including runs of every screen
+docs/                hosting and sign-in guide, presentation notes, demo script, code walkthrough, screenshots
 ```
