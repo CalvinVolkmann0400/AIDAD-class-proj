@@ -26,6 +26,10 @@ SIGNALS = DIMENSIONS[:5]
 # after reaching every stage before it.
 JOURNEY = ["Clicked", "Chatted", "Finished", "Qualified", "Booked", "Showed", "Closed"]
 
+# The result of a booked call, in the words the screens and the spreadsheet export use.
+OUTCOME_LABELS = {"pending": "No result yet", "closed": "Showed and closed",
+                  "not_closed": "Showed, did not close", "no_show": "No-show"}
+
 
 class Offer(BaseModel):
     """What the business sells. Loaded from offer.json."""

@@ -15,13 +15,9 @@ import streamlit as st
 
 import engine
 import llm
+import metrics
 import storage
-from models import JOURNEY, Lead, Message, Offer, ScoreResult
-
-OUTCOME_LABELS = {"pending": "No result yet", "closed": "Showed and closed",
-                  "not_closed": "Showed, did not close", "no_show": "No-show"}
-
-ROLE_LABELS = {"lead": "Lead", "closer": "Closer", "owner": "Owner"}
+from models import JOURNEY, OUTCOME_LABELS, Lead, Message, Offer, ScoreResult
 
 # ---------- Tokens (DESIGN.md, "Colors"; the theme half lives in .streamlit/config.toml) ----------
 
@@ -114,9 +110,12 @@ BRAND_CSS = f"""<style>
   /* ---- Rows: a lead, an appointment, a next call ---- */
   [class*="st-key-row_"] {{ border-bottom: 1px solid {RULE}; padding: 10px 8px; gap: 12px; }}
   [class*="st-key-row_sel_"] {{ background: {PINK_TINT}; border-bottom-color: {INK}; }}
+  /* The text block takes the free width and may shrink, so a long detail wraps and "Open" stays on the row. */
+  [class*="st-key-row_"] > [data-testid="stElementContainer"]:has(.row-main) {{ flex: 1 1 0 !important;
+                                                                               min-width: 0 !important; }}
   .row-main {{ display: flex; flex-direction: column; gap: 3px; min-width: 0; }}
   .row-title {{ font-weight: 700; color: {INK}; overflow-wrap: anywhere; }}
-  .row-detail {{ font-size: 0.875rem; color: {INK_2}; }}
+  .row-detail {{ font-size: 0.875rem; color: {INK_2}; overflow-wrap: anywhere; }}
 
   /* ---- Chat bubbles (in the phone and in the lead file) ---- */
   [class*="st-key-bubble_"] {{ border-radius: 18px; padding: 9px 14px; width: fit-content !important;
@@ -176,8 +175,18 @@ BRAND_CSS = f"""<style>
     .st-key-appointment_detail {{ border-left: 1px solid {RULE}; padding-left: 28px; }}
   }}
 
+  /* ---- The brief beside its score; stacked (score first) when the space is narrow ---- */
+  [class*="st-key-brief_layout"] {{ container-type: inline-size; }}
+  @container (max-width: 820px) {{
+    [class*="st-key-brief_layout"] [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
+    [class*="st-key-brief_layout"] [data-testid="stColumn"] {{ width: 100% !important; flex: 1 1 100% !important;
+                                                    min-width: 100% !important; }}
+    [class*="st-key-brief_layout"] [data-testid="stColumn"]:last-child {{ order: -1; }}
+  }}
+
   /* ---- Owner overview grid ---- */
   .st-key-overview_filters {{ padding-bottom: 8px; border-bottom: 1px solid {RULE}; align-items: flex-end; }}
+  .st-key-overview_hero {{ margin-bottom: 6px; }}
   .st-key-overview_kpis {{ gap: 10px; }}
   .st-key-overview_kpis > [data-testid="stElementContainer"] {{ flex: 1 1 170px; min-width: 150px; }}
   .st-key-overview_funnel, .st-key-overview_weekly, .st-key-overview_bands,
@@ -385,9 +394,15 @@ def run_ai_step(label: str, work, retry_flag: str):
 
 
 def generate_missing(lead: Lead, offer: Offer) -> bool:
-    """Ask the AI for the score and the brief if this lead does not have them yet, and save them."""
+    """Ask the AI for the score and the brief if this lead does not have them yet, and save them.
+
+    If the lead never went through the gate, it is run on the score (Qualified or not) and saved too.
+    """
     if lead.score is None:
         lead.score = engine.score_conversation(offer, lead.messages)
+        storage.save_lead(lead)
+    if lead.qualified is None:  # the gate is plain code, so it is run here too if it never ran
+        lead.qualified = engine.qualifies(lead.score, storage.qualify_threshold())
         storage.save_lead(lead)
     if lead.brief is None:
         lead.brief = engine.write_brief(offer, lead.messages, lead.score)
@@ -396,23 +411,6 @@ def generate_missing(lead: Lead, offer: Offer) -> bool:
 
 
 # ---------- Moving between pages ----------
-
-def set_role(role: str | None, new_lead: bool = True) -> None:
-    """Choose who is using the app: "lead", "closer", "owner", or None for the sign-in screen.
-
-    new_lead=True starts a fresh lead chat; False keeps the chat this browser tab already had.
-    """
-    st.session_state.role = role
-    if new_lead or "lead_token" not in st.session_state:
-        st.session_state.lead_token = "new"
-        st.session_state.pop("visit", None)  # a fresh chat counts as a fresh link click
-
-
-def new_lead_chat() -> None:
-    """Start a fresh lead chat in this browser tab (the presenter's "Restart simulation")."""
-    set_role("lead")
-    st.query_params.clear()
-
 
 def open_lead(lead_id: int, view: str = "Brief") -> None:
     """Jump to the lead file page for one lead, showing the brief, the score or the chat log."""
@@ -484,30 +482,45 @@ def _change_html(value: float | None, previous: float | None, kind: str, up_is_g
             f'<span class="vs">vs last period</span></div>')
 
 
-def _sparkline_svg(history: list[float], kind: str, width: int, height: int) -> str:
-    points = [value for value in history if value is not None]
-    if len(points) < 2:
+def _sparkline_svg(history: list[float | None], kind: str, width: int, height: int) -> str:
+    """A small trend line, one point per week. A week with nothing to measure (None) is a gap in the line."""
+    measured = [value for value in history if value is not None]
+    if len(measured) < 2:
         return ""
     pad = 5
-    low, high = min(points), max(points)
+    low, high = min(measured), max(measured)
     span = (high - low) or 1
-    step = (width - 2 * pad) / (len(points) - 1)
-    coords = [(pad + i * step, height - pad - ((v - low) / span if high != low else 0.5) * (height - 2 * pad))
-              for i, v in enumerate(points)]
-    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in coords)
+    step = (width - 2 * pad) / (len(history) - 1)
+    coords = [None if v is None else
+              (pad + i * step, height - pad - ((v - low) / span if high != low else 0.5) * (height - 2 * pad))
+              for i, v in enumerate(history)]
+    runs, run = [], []
+    for point in coords + [None]:  # split the line wherever a week has no value
+        if point is None:
+            if len(run) > 1:
+                runs.append(run)
+            run = []
+        else:
+            run.append(point)
+    lines = "".join(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in run)}" fill="none" '
+                    f'stroke="{FAINT}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'
+                    for run in runs)
+    last_index = max(i for i, v in enumerate(history) if v is not None)
     marks = []
-    for i, ((x, y), v) in enumerate(zip(coords, points)):
-        weeks_ago = len(points) - 1 - i
+    for i, (point, v) in enumerate(zip(coords, history)):
+        if point is None:
+            continue
+        x, y = point
+        weeks_ago = len(history) - 1 - i
         when = "This week" if weeks_ago == 0 else ("Last week" if weeks_ago == 1 else f"{weeks_ago} weeks ago")
-        last = i == len(points) - 1
+        last = i == last_index
         marks.append(f'<g><title>{when}: {format_value(v, kind)}</title>'
                      f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="10"/>'
                      f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{4 if last else 2.5}" fill="{EMBER if last else FAINT}" '
                      f'stroke="{CREAM}" stroke-width="2"/></g>')
-    label = f"Trend over the last {len(points)} weeks"
+    label = f"Trend over the last {len(history)} weeks"
     return (f'<svg class="spark" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
-            f'aria-label="{label}"><polyline points="{line}" fill="none" stroke="{FAINT}" stroke-width="1.5" '
-            f'stroke-linejoin="round" stroke-linecap="round"/>{"".join(marks)}</svg>')
+            f'aria-label="{label}">{lines}{"".join(marks)}</svg>')
 
 
 def stat_tile(kpi, hero: bool = False) -> None:
@@ -583,19 +596,26 @@ def funnel_chart(stages: list, takeaway: str | None = None, title: str = "People
                  key: str = "funnel") -> None:
     """The funnel as ranked horizontal bars in one hue, with the biggest leak in pink.
 
-    stages: in order, each with name and count (metrics.Stage, or dicts). An optional rate
-    (share kept from the step above) is used when present; otherwise count / previous count.
+    stages: in order, each with name and count (metrics.Stage, or dicts). For metrics.Stage the
+    rate and the leak come from metrics (a level with nothing to measure yet shows a dash and is
+    never called the leak). For dicts, an optional rate is used, otherwise count / previous count.
     The takeaway defaults to a plain sentence about the biggest leak.
     """
+    from_metrics = bool(stages) and all(isinstance(stage, metrics.Stage) for stage in stages)
     rows, leak_index, worst = [], None, None
     for i, stage in enumerate(stages):
         count = int(_get(stage, "count", 0) or 0)
         rate = _get(stage, "rate") if i else None
-        if i and rate is None and rows[-1]["People"]:
-            rate = count / rows[-1]["People"]
-        if i and rate is not None and (worst is None or rate < worst):
+        if not from_metrics and i and rate is None and rows[-1]["People"]:
+            rate = count / rows[-1]["People"]  # dicts without a rate: work it out from the step above
+        if not from_metrics and i and rate is not None and (worst is None or rate < worst):
             leak_index, worst = i, rate
         rows.append({"Step": _get(stage, "name", f"Step {i + 1}"), "People": count, "kept": rate})
+    if from_metrics:
+        # A level nobody could reach yet (rate None) is never the leak: metrics.biggest_leak skips it.
+        leak = metrics.biggest_leak(stages)
+        if leak is not None:
+            leak_index, worst = stages.index(leak), leak.rate
     if not rows or not any(row["People"] for row in rows):
         empty_state("No one has reached the funnel in this period", "Leads appear here once someone taps the link.")
         return
@@ -714,8 +734,9 @@ def score_band_chart(bands: list[dict], key: str = "bands") -> None:
     if not rows:
         empty_state("No scored leads yet")
         return
-    held = sum((r["Calls held"] if r["Calls held"] is not None else r["Leads"]) for r in rows)
-    measured = [r for r in rows if r["Close rate"] is not None]
+    scored = [r for r in rows if r["band"] in metrics.BANDS[:4]]  # never "Not enough information"
+    held = sum((r["Calls held"] if r["Calls held"] is not None else r["Leads"]) for r in scored)
+    measured = [r for r in scored if r["Close rate"] is not None]
     if held < 5 or len(measured) < 2:
         takeaway = "Too few calls held yet to tell whether the score predicts sales"
     else:
@@ -923,7 +944,16 @@ def show_score_compact(score: ScoreResult) -> None:
 
 
 def show_brief(lead: Lead, offer: Offer) -> None:
-    """The one-page brief on the left and the score beside it."""
+    """The one-page brief on the left and the score beside it.
+
+    In a narrow space (the closer's Appointments pane, a phone) the score moves above the brief,
+    so the total is never cut off (the brief_layout rule in BRAND_CSS).
+    """
+    with st.container(key=f"brief_layout_{lead.id}"):
+        _brief_columns(lead, offer)
+
+
+def _brief_columns(lead: Lead, offer: Offer) -> None:
     left, right = st.columns([2, 1], gap="medium")
     with left.container(border=True):
         st.subheader(f"Pre-call brief: {lead.name}")

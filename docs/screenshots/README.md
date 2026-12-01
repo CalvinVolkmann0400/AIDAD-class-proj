@@ -1,5 +1,11 @@
 # Screenshots
 
+> **All of these show the previous build and need retaking.** The app was rebuilt on 1 December:
+> the start screen is now a sign-in screen, the lead simulation opens on a social post inside a
+> phone, the closer has **Appointments** and **Lead file**, and the owner has **Overview**,
+> **All leads**, **Lead file**, **Offer** and **Settings**. The files are kept until the new ones
+> replace them; do not put them on a slide as they are.
+
 Full-page screenshots taken from the running app with the sample data loaded. They are tall, so
 crop them to fit a slide. Slide-shaped crops of the main ones are in `slides/`.
 
@@ -17,13 +23,11 @@ crop them to fit a slide. Slide-shaped crops of the main ones are in `slides/`.
 | `8-offer-file.png` | Owner: the offer file the AI answers from | **17 Nov, out of date** |
 | `9-settings.png` | Owner: lead chat link, AI connection, sample data | **17 Nov, out of date** |
 
-The four owner screenshots still show the 17 November version. Since then the funnel page gained
-the week-by-week view, the leads page gained the CSV export, and Settings gained the sign-in
-status and the sample-data switch. Retake them before using them on a slide.
+The "Taken" dates are from the previous build; every row above needs retaking from the new screens.
 
 ## How to take one yourself
 
 1. Start the app: `uv run streamlit run app.py`
-2. Open the view and the page you want.
+2. Sign in with a demo account (or open **See it as a lead**) and open the page you want.
 3. Press **Windows + Shift + S**, drag a box around the browser window, and the picture is copied.
 4. Paste it straight into PowerPoint (Ctrl + V), or open Paint, paste, and save it into this folder.

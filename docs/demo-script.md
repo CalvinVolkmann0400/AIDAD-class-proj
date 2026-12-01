@@ -91,7 +91,7 @@ sample data, so it's an illustration. Collecting real results is the next step."
 | A red box: "The AI could not finish this step" | Click **Try again** once; if it fails again, go to Step 2 | "This is the failure handling: it tells me honestly instead of making something up." |
 | Orange **Practice mode** banner | Carry on: tap the full suggested replies to play a strong lead | "This is the practice script, so the questions are fixed." |
 | The lead gets the not-a-fit ending | Say why, then **Restart simulation** and give fuller answers | "Short, unsure answers don't reach the threshold, so no call is booked." |
-| The app will not start at all | Use the screenshots in `docs/screenshots/` on the slides | "Here are screenshots from last night's run." |
+| The app will not start at all | Use the screenshots in `docs/screenshots/` on the slides (they show the previous build: retake them from the new screens before the demo) | "Here are screenshots from last night's run." |
 
 ## Good to know
 

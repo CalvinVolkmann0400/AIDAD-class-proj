@@ -79,18 +79,10 @@ def test_upcoming_and_past_calls():
     assert [l.name for l in metrics.past_calls(LEADS, TODAY)] == ["no-show-low", "not-closed", "closed-strong"]
 
 
-def test_needs_attention_flags_missing_outcomes_and_thin_chats():
-    overdue = lead("overdue", "2026-11-12 10:00")
-    thin = lead("thin", "2026-11-18 10:00")
-    thin.score = score(0, enough=False)
-    unscored = lead("unscored", "2026-11-19 10:00", points=None)
+def test_funnel_leaves_out_leads_without_a_call_or_without_the_gate():
     not_booked = lead("not-booked")  # finished the chat, never picked a time
-    extra = [overdue, thin, unscored, not_booked]
-    reasons = {l.name: reason for l, reason in metrics.needs_attention(LEADS + extra, TODAY)}
-    assert set(reasons) == {"overdue", "thin", "unscored", "not-booked"}
-    # booked: not-booked has no call, and unscored never passed the gate, so both are left out
-    assert metrics.funnel(LEADS + extra, clicks=30)[4].count == 7
-    assert "Record" in reasons["overdue"] and "too little" in reasons["thin"]
+    unscored = lead("unscored", "2026-11-19 10:00", points=None)  # never passed the gate
+    assert metrics.funnel(LEADS + [not_booked, unscored], clicks=30)[4].count == 5
 
 
 def test_weekly_groups_leads_and_clicks_by_the_week_they_arrived():
@@ -142,7 +134,7 @@ def test_periods_and_the_previous_window():
 
 
 def test_kpis_for_a_period_with_change_and_history():
-    tiles = {kpi.label: kpi for kpi in metrics.kpis(ALL, [], TODAY, "This week", OFFER)}
+    tiles = {kpi.label: kpi for kpi in metrics.kpis(ALL, TODAY, "This week", OFFER)}
     assert list(tiles) == ["Chat finish rate", "Qualified rate", "Show rate", "Close rate", "Revenue closed"]
     finish = tiles["Chat finish rate"]
     assert finish.kind == "rate" and finish.value == 2 / 3 and finish.previous == 1
@@ -153,7 +145,9 @@ def test_kpis_for_a_period_with_change_and_history():
     revenue = tiles["Revenue closed"]
     assert revenue.kind == "money" and revenue.value == 3000 and revenue.previous == 0
     assert all(len(kpi.history) == metrics.HISTORY_WEEKS for kpi in tiles.values())
-    all_time = metrics.kpis(ALL, [], TODAY, "All time", OFFER)
+    # the week of 26 October has no leads: a gap in the sparkline, not a false zero
+    assert revenue.history[0] is None and tiles["Close rate"].history[0] is None
+    all_time = metrics.kpis(ALL, TODAY, "All time", OFFER)
     assert all(kpi.previous is None and kpi.change is None for kpi in all_time)
     assert all_time[4].value == 6000
 
@@ -179,6 +173,13 @@ def test_journey_stage_counts_the_stages_reached_in_order():
     assert metrics.journey_stage(lead("won", "2026-11-12 10:00", "closed")) == len(JOURNEY)
 
 
+def test_clicks_in_period_uses_the_same_days_as_leads():
+    clicks = ["2026-11-17 08:00", "2026-11-11 12:00", "2026-11-10 12:00", "2026-10-01 12:00"]
+    assert metrics.clicks_in_period(clicks, TODAY, "This week") == clicks[:2]
+    assert len(metrics.clicks_in_period(clicks, TODAY, "Last 4 weeks")) == 3
+    assert metrics.clicks_in_period(clicks, TODAY, "All time") == clicks
+
+
 def test_owner_attention():
     now = datetime(2026, 11, 17, 12, 0)
     leads = [
@@ -190,6 +191,9 @@ def test_owner_attention():
         lead("no-brief", qualified=False),
     ]
     leads[-1].brief = None
+    opened_only = lead("opened-only", done=False, points=None, created_at="2026-11-16 18:00")
+    opened_only.messages = CHAT[:1]  # opened the chat but never typed: not "Chatted", so not listed
+    leads.append(opened_only)
     reasons = {l.name: reason for l, reason in metrics.owner_attention(leads, now)}
     assert set(reasons) == {"left-yesterday", "no-result", "no-brief"}
     assert "before finishing" in reasons["left-yesterday"] and "no result" in reasons["no-result"]

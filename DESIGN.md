@@ -142,8 +142,9 @@ Altair through `ui.chart(spec, table, title, takeaway)`: the takeaway sentence i
 | `appointments_list`, `appointment_detail` | closer Appointments | left list (own scroll ≥900px), right pane with a rule |
 | `row_<key>`, `row_sel_<key>` | `lead_row` | list row, selected row |
 | `overview_filters` | owner overview | filter row with a rule under it |
-| `overview_hero` | owner overview | holds `stat_tile(hero=True)` |
+| `overview_hero` | owner overview | holds `stat_tile(hero=True)`, a little space below it |
 | `overview_kpis` | `kpi_row` | wrapping tile row |
+| `brief_layout_<lead id>` | `show_brief` | brief beside its score; stacks, score first, when narrower than 820px |
 | `overview_funnel`, `overview_weekly`, `overview_bands`, `overview_recent`, `overview_next_calls` | owner overview | sections with an ink rule above |
 | `overview_attention` | owner overview | warm panel |
 | `chart_<key>` | `chart` | chart block |

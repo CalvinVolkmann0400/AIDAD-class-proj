@@ -1,6 +1,8 @@
 # Sunsettr overhaul: living plan
 
-Status: **Stages 4–5 (Inventory and flow)**, awaiting approval. Stages 1–2 confirmed 2026-12-01. Nothing is built yet. Decisions collect here; code changes happen in one build after the end state is agreed.
+Status: **Built and reviewed (Stages 6–7 done, 2026-12-01).** Stage 8 is Lucas's own run of the app. Stages 1–5 confirmed 2026-12-01.
+
+Build log: logic (`b79d5fa`), design system (`f64460a`), screens (`14cdd45`), then a fresh read-only review found 3 must-fix, 6 should-fix and 8 nits; all fixed in the following commit, with the full test suite passing. Nothing is built yet. Decisions collect here; code changes happen in one build after the end state is agreed.
 
 ## Who owns what
 

@@ -1,12 +1,15 @@
 # Milestone II check-in — slide outline
 
-> These notes are from the Milestone II check-in. The counts below are current, but slides 8 and 9
-> (remaining tasks) describe the state on 17 November. For what is built and what is left now, see
-> `docs/remaining-tasks.md`.
+> These notes are from the Milestone II check-in, updated for the rebuilt app (1 December). The
+> screens are now: the lead simulation (a social post, then the chat on a phone, then booking),
+> the closer's **Appointments** and **Lead file**, and the owner's **Overview**, **All leads**,
+> **Lead file**, **Offer** and **Settings**. The PNGs in `docs/screenshots/` still show the
+> previous build, so every screenshot named below has to be retaken first (the suggested
+> subject is given). For what is built and what is left now, see `docs/remaining-tasks.md`.
 
 Nine slides, about five minutes plus a two-minute demo. The order follows the four points
 in the assignment. Text under **Say** is written the way I would say it; shorten freely.
-Screenshots are in `docs/screenshots/` (they are tall, so crop them to fit).
+Screenshots go in `docs/screenshots/` once retaken (crop them to fit).
 
 ---
 
@@ -16,7 +19,7 @@ Screenshots are in `docs/screenshots/` (they are tall, so crop them to fit).
 
 - **Sunsettr: an AI that gets a salesperson ready for the call**
 - Calvin Volkmann · OIM 3641 · Milestone II
-- *Screenshot:* `4-lead-brief.png` (small, on the right)
+- *Screenshot (retake):* a lead's brief in the closer's Appointments view (small, on the right)
 
 **Say:** "My project is a Python app. A sales lead chats with an AI, the AI scores the lead, and
 the salesperson gets a one-page brief before the call."
@@ -39,9 +42,9 @@ where the funnel leaks."
 
 | | Sees | Screenshot |
 |---|---|---|
-| **Lead** | Only the chat, then picks a call time | `1-lead-chat.png` |
-| **Closer** | Dashboard, call calendar, each lead's brief and score | `2-closer-dashboard.png` |
-| **Owner** | The funnel, all chat logs, the offer file, settings | `6-owner-funnel.png` |
+| **Lead** | A social post, then only the chat on their phone; books a call if they qualify | Lead simulation, the booking card (retake) |
+| **Closer** | Appointments: the list of calls beside the chosen lead's brief, score and chat; recording the result | Appointments (retake) |
+| **Owner** | Overview (headline number, funnel, week by week, score bands), All leads, the offer file, settings | Overview (retake) |
 
 **Say:** "Three people use it and each one sees something different. The lead only ever gets a
 chat link. The AI does the judgement; my code does the checking and the numbers."
@@ -66,9 +69,9 @@ The dashboard numbers come from a separate file of plain Python with no AI in it
 ### Slide 5 — How I keep the AI honest
 
 - **Structured output:** the AI must answer in JSON that fits a Pydantic class; a wrong shape is rejected
-- **Quote check in code:** every evidence quote must appear in the lead's own messages, or it is removed and flagged (`5-lead-score.png`)
+- **Quote check in code:** every evidence quote must appear in the lead's own messages, or it is removed and flagged (the Score view of a lead, retake)
 - **Arithmetic in code:** the AI gives six small scores; the total, the band and the whole funnel are plain Python
-- **Offer file:** the AI may only answer from `offer.json` (`8-offer-file.png`); anything else is "Jordan will cover that on the call"
+- **Offer file:** the AI may only answer from `offer.json` (the Offer page, retake); if the offer does not answer a question, the AI says it does not have that detail
 - **Guardrails:** says it is an AI in the first message; no questions about income or protected characteristics
 - **Failure:** time limit, three tries across two models, then an honest error and a Try again button. Never made-up content
 
@@ -102,9 +105,9 @@ there is now a test for the second one."
 
 ### Slide 7 — Live demo
 
-- One line on the slide: **Lead chat → Closer dashboard → Owner funnel**
+- One line on the slide: **Lead simulation → Closer appointments → Owner overview**
 - Then switch to the browser and follow `docs/demo-script.md` (two minutes)
-- Backup: the screenshots on slides 3 and 5
+- Backup: the retaken screenshots on slides 3 and 5
 
 **Say:** "I'll type two answers as a lead so you can see the AI choose its questions, then show
 what the closer and the owner see."
@@ -115,10 +118,10 @@ what the closer and the owner see."
 
 ### Slide 8 — What is not built yet
 
-- **No real sign-in:** anyone can pick the closer or owner view on the start screen
+- **Google sign-in is built but not switched on:** until it is, the sign-in screen offers two demo accounts
 - **The numbers are mostly sample data:** call results and most clicks are invented so the dashboards are not empty
 - **The score is not validated** against real results
-- No real calendar, the brief is not emailed, and it only runs on my laptop
+- No real calendar or email yet (Calvin's part; bookings and confirmations are simulated), and it is not hosted yet
 
 **Say:** "The honest gap is the middle one. The funnel and the score-band table are the right
 screens, but they're showing sample data. Until real people go through it, I can't claim an
@@ -126,7 +129,7 @@ screens, but they're showing sample data. Until real people go through it, I can
 
 ### Slide 9 — Plan for the final demo
 
-1. **Host it** so a classmate can open the lead link on their phone while I watch the closer dashboard
+1. **Host it** so a classmate can open the lead link on their phone while I watch the closer's Appointments
 2. **Real sign-in** for the closer and the owner
 3. **Send the brief** by email before the call
 4. **Funnel by week**, so a leak that is getting worse is visible

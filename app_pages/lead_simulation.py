@@ -168,8 +168,10 @@ def ending_step(lead: Lead) -> None:
     first_name = lead.name.split()[0]
     if lead.call_time:
         saved = st.session_state.get("receipt")
+        # After a refresh the receipt is rebuilt from the saved lead (the email is not sent again).
+        simulated = " (simulated)" if booking.get_provider().name == "Simulated" else ""
         receipt = saved[1] if saved and saved[0] == lead.token else (
-            f"Confirmation sent to {lead.email}" if lead.email else "")
+            f"Confirmation sent to {lead.email}{simulated}" if lead.email else "")
         ui.ending_card("booked", "You're booked",
                        f"Thanks, {first_name}. {offer.closer_name} will call you on "
                        f"{ui.nice_time(lead.call_time)} ({storage.CALL_TIMEZONE}).", receipt)

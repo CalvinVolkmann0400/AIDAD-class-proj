@@ -1,56 +1,51 @@
 # What is built, and what is left
 
-An honest list. "Built" means it works today in this repo and is covered by tests.
-"Built, not yet switched on" means the code is there but needs an account step that only the
-owner of the accounts can do.
+An honest list of the state on 1 December, after the rebuild. "Built" means it works today in this
+repo and is covered by tests. "Built, not yet switched on" means the code is there but needs an
+account step, or Calvin's part, before it is real. Calvin's own notes on what plugs in where are in
+[docs/overhaul/notes-for-calvin.md](overhaul/notes-for-calvin.md).
 
 ## Built
 
-- **Three separate views:** the lead sees only the chat; the closer and the owner each get their own pages
-- **Lead chat** where the AI chooses each question, answers only from the offer file, and then lets the lead pick their own call time
-- **AI scoring** on six dimensions with reasons and short quotes, returned as validated JSON, produced automatically when a chat ends
-- **Code checks:** quote verification, total out of 100, bands, "not enough information"
-- **Closer dashboard:** numbers at a glance, upcoming calls with links to brief, score and chat log, and a "needs attention" list
-- **Call calendar:** upcoming calls by day, call history, and recording the result of each call
-- **Owner funnel:** link clicks → chat started → chat finished → call booked → showed up → closed, with the biggest leak marked, a week-by-week view, and results by score band
-- **Getting data out:** download a lead's brief as text; export all leads with scores and call results as CSV
-- **Sample data that can be switched off**, so real leads can be looked at on their own
-- **Link clicks counted once per visit**, even if the page is refreshed
-- **A privacy note for leads**, and call times shown with their time zone
-- One AI call with a time limit, retries across two models and a Try again button
-- The Sunsettr look: cream and ink, DM Sans, square corners, the rounded chat card
-- **Automated tests (65)**, including runs of every screen
+- **Sign-in screen** with two demo accounts (Owner and Closer) and a "See it as a lead" link; each account sees only its own pages
+- **Lead simulation:** a made-up social post inside a phone, a short welcome step (name, optional email), the chat with suggested replies and a progress bar that never names what it is checking, then a booking card or a polite not-a-fit ending
+- **The gate in plain code:** a lead may book only if they said enough to be scored and the total reaches the threshold (60 unless the owner changes it in Settings)
+- **AI scoring** on six items with reasons and checked quotes, and a one-page **brief** for the closer
+- **Closer, Appointments:** upcoming and past calls by day beside the chosen lead's brief, score and chat, and recording the call result once the call time has passed
+- **Lead file** (closer and owner): the journey track, Qualified or not, brief, score and chat log, with a "Generate now" button if the AI never wrote the score or brief
+- **Owner, Overview:** period filter, the headline number (qualified calls booked), five KPI tiles with change vs the previous period and a weekly sparkline, the seven-step funnel with the biggest leak, Needs attention, week by week, close rate by score band, recent leads and the closer's next calls
+- **Owner, All leads** with CSV export, **Offer** (the file the AI answers from) and **Settings** (threshold, sample data, AI connection test)
+- **Sample data that can be switched off**, link clicks counted once per visit, and random link codes for every lead
+- One AI call with a time limit, retries across two models, a Try again button, and a practice script when there is no API key
+- The Sunsettr look (DESIGN.md): cream and ink, DM Sans, the pink journey track
+- **Automated tests (96)**, including runs of every screen with Streamlit's AppTest
 
 ## Built, not yet switched on
 
-| Feature | What it needs | Guide |
+| Feature | What it needs | Who |
 |---|---|---|
-| **Hosting** on Streamlit Community Cloud (free), so anyone can open the lead link | Signing in to the host with GitHub and pasting the AI key | `docs/hosting-and-sign-in.md`, Part 1 |
-| **Google sign-in** for the closer and the owner, with "View as" for the owner only | A free Google sign-in credential and the list of allowed email addresses | `docs/hosting-and-sign-in.md`, Part 2 |
-
-Neither has been run on the real services yet. The first deploy is the test.
+| **Hosting**, so anyone can open the lead link | Deploying and pasting the AI key; see `docs/hosting-and-sign-in.md`, Part 1 | Calvin |
+| **Google sign-in** for the owner and the closer (the demo accounts disappear once it is on) | A Google sign-in credential and the allowed email addresses; `docs/hosting-and-sign-in.md`, Part 2 | Calvin |
+| **Real booking and confirmation email** | A Google Calendar and Gmail version of `BookingProvider` in `booking.py`. Until then bookings are saved in the app's own database and the confirmation is marked "(simulated)" | Calvin |
 
 ## Not built
 
-| Gap | Why it matters | Size |
+| Gap | Why it matters | Who |
 |---|---|---|
-| **The score is not validated.** The six dimensions and the bands are my own design. | "Results by score band" is the right check, but it needs real call results from real leads. | Needs real use |
-| **The hosted database is temporary.** It resets when the host restarts the app. | Real leads are lost on a restart unless exported first. A real product needs a permanent database. | Medium |
-| **No real calendar.** Leads pick from slots in the app's own database (four per weekday, one time zone). | A real closer already has a calendar. | Medium |
-| **The brief is downloaded, not sent.** | Closers live in email and on their phone. | Small to medium |
-| **One closer, one offer, one business.** | A real customer may have several of each. | Medium |
-| **Only tested with invented leads.** | Rude, confused or very short leads may get odd questions. | Small |
-| **Free-tier AI.** It has a low daily limit and Google may use free-tier content. | Real leads would need a paid tier and a privacy review. | Out of scope for class |
+| **The chat adapting its questions and ending itself** beyond the current prompt | The chat should stop as soon as it has what it needs and move the lead to booking | Calvin (`engine.next_chat_turn`) |
+| **A permanent hosted database** | A temporary host database loses real leads on a restart | Calvin (Supabase) |
+| **The score is not validated** | "Close rate by score band" is the right check, but it needs real call results from real leads | Needs real use |
+| **One closer, one offer, one business** | A real customer may have several of each | Later |
+| **Only tested with invented leads** | Rude, confused or very short leads may get odd questions | Small |
+| **Free-tier AI** with a low daily limit | Real leads would need a paid tier and a privacy review | Out of scope for class |
 
-## After the final demonstration
+## Before the final demonstration
 
-1. **Collect real results.** Have people go through the hosted chat, record what happens on each call, export the CSV, and check whether higher scores really show up and close more.
-2. **A permanent database**, so nothing is lost on a restart.
-3. **Send the brief** to the closer by email shortly before the call.
-4. **Connect a real calendar.**
-5. **Several closers and offers per business.**
+1. **Retake the screenshots.** The PNGs in `docs/screenshots/` show the previous build.
+2. **Switch on hosting and sign-in** well before the day, not on it.
+3. **Collect real results:** have people go through the hosted lead link, record each call result, export the CSV, and check whether higher scores really show up and close more.
 
 ## Risks I am watching
 
-- The free AI tier's daily limit during a busy demo. Mitigation: two models that take turns, and dashboards that never need the AI.
-- The first hosted deploy and the first Google sign-in have not been tried yet. Do both well before the demonstration, not on the day.
+- The free AI tier's daily limit during a busy demo. Mitigation: two models that take turns, the practice script, and dashboards that never need the AI.
+- Calvin's parts (hosting, sign-in, calendar and email) landing late. Mitigation: the simulated versions keep the whole demo working without them.

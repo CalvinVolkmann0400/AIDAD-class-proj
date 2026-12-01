@@ -7,8 +7,8 @@ from models import Offer
 
 offer = storage.load_offer()
 
-st.caption(f"The AI may only answer the lead's questions from this file. If the answer is not here, it says "
-           f"{offer.closer_name} will cover it on the call. Change the file and the AI's answers change.")
+st.caption("The AI may only answer the lead's questions from this file. If the answer is not here, it tells "
+           "the lead it does not have that detail. Change the file and the AI's answers change.")
 
 left, right = st.columns([3, 2], gap="large")
 

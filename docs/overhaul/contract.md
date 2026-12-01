@@ -78,7 +78,8 @@ def get_provider() -> BookingProvider:   # SimulatedBooking unless Calvin's prov
 
 - `funnel(leads, clicks)` gains a **Qualified** level between Finished and Booked (7 levels, same names as JOURNEY plus "Clicked the link" wording kept).
 - `PERIODS = {"This week": 7, "Last 4 weeks": 28, "All time": None}`; `in_period(leads, today, period) -> list[Lead]` and the previous equal-length window for "change vs last period".
-- `kpis(leads, clicks, today, period, offer) -> list[Kpi]` with `Kpi(label, value: float | None, previous: float | None, kind: "rate" | "count" | "money", history: list[float])` for: chat finish rate, qualified rate, show rate, close rate, revenue closed.
+- `clicks_in_period(click_dates, today, period) -> list[str]`: the click dates inside the period (the Overview's funnel top).
+- `kpis(leads, today, period, offer) -> list[Kpi]` with `Kpi(label, value: float | None, previous: float | None, kind: "rate" | "count" | "money", history: list[float])` for: chat finish rate, qualified rate, show rate, close rate, revenue closed.
 - `hero(leads, today, period) -> Kpi`: qualified calls booked (D11), history = last 4 weeks.
 - `journey_stage(lead) -> int`: how many JOURNEY stages the lead reached (1 to 7).
 - `owner_attention(leads, now) -> list[tuple[Lead, str]]`: chats abandoned in the last 48 h, past calls with no result, finished leads missing a score or brief.
@@ -127,10 +128,10 @@ Container keys the pages must use are listed in `DESIGN.md`.
 | closer | `closer_appointments.py`, `lead_file.py` |
 | owner | `owner_overview.py`, `owner_leads.py`, `lead_file.py`, `offer.py`, `settings.py` |
 
-- `?lead=new` opens the simulation for a new visitor; `?lead=<token>` resumes that lead. No other URL shortcut.
+- `?lead=new` opens the simulation for a new visitor; `?lead=<token>` resumes that lead. `?v=<visit code>` rides along on the simulation so a refresh does not count the click twice. No other URL shortcut.
 - `auth.account_role() -> "owner" | "closer" | None` works in both modes. Google sign-in when `auth.is_configured()`; otherwise the sign-in screen's two demo accounts, held in `st.session_state.demo_role`.
 - `auth.sign_out()`: logs out (Google) or clears `demo_role`, and returns to the sign-in screen.
-- Session-state keys shared across files: `role`, `lead_token`, `visit`, `demo_role`, `selected_lead`.
+- Session-state keys shared across files: `role`, `lead_token`, `visit`, `demo_role`, `selected_lead`, `lead_view` (which tab the lead file opens on).
 
 ## 8. Lead simulation screen order (D6, D7, D15)
 

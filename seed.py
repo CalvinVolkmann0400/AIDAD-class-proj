@@ -86,7 +86,7 @@ SCRIPTS = [
         decision="Me.",
         worth_it="No idea. Do you have any free tips or a free version?",
         start="No plans yet.")),
-    dict(name="Chloe Martin", call_in_days=0, call_at="16:30", outcome="pending", answers=dict(
+    dict(name="Chloe Martin", call_in_days=0, call_at="15:30", outcome="pending", answers=dict(
         why_now="Not sure.", tried="No.", decision="Me.", worth_it="Don't know.", start="Maybe.")),
     dict(name="Tom Okafor", call_in_days=1, call_at="10:00", outcome="pending", answers=dict(
         why_now="I'm a wedding photographer and bookings for next season are way down. I want corporate clients so I'm not relying on weddings.",
@@ -163,7 +163,7 @@ def run_lead(script: dict, offer) -> dict:
 
     record = dict(
         name=script["name"], source=llm.MODEL, chat_done=chat_done,
-        call_in_days=script.get("call_in_days"), call_at=script.get("call_at"),
+        call_in_days=None, call_at=None,  # filled in below, only for a lead who qualifies
         chat_days_ago=script.get("chat_days_ago", 1),
         outcome=script.get("outcome", "pending"),
         messages=[m.model_dump() for m in messages], score=None, brief=None,
@@ -177,6 +177,13 @@ def run_lead(script: dict, offer) -> dict:
         record["score"] = score.model_dump()
         record["brief"] = brief.model_dump()
         record["qualified"] = engine.qualifies(score, int(storage.QUALIFY_THRESHOLD_DEFAULT))
+    if record["qualified"] and script.get("call_in_days") is not None:
+        # Only a lead who passed the gate can book, and only at one of the closer's call times.
+        if script["call_at"] not in storage.CALL_SLOTS:
+            raise ValueError(f"{script['name']}: {script['call_at']} is not one of {storage.CALL_SLOTS}")
+        record["call_in_days"], record["call_at"] = script["call_in_days"], script["call_at"]
+    else:
+        record["outcome"] = "pending"  # no call, so no call result
     return record
 
 

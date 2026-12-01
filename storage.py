@@ -8,6 +8,7 @@ There are three tables:
 """
 
 import json
+import secrets
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -238,6 +239,7 @@ def ensure_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path =
 
     The sample file stores each date as "so many days from today", so the
     dashboards always show some upcoming calls, some past ones and a few weeks of history.
+    Each sample lead gets a random link code, like a real lead, so its link cannot be guessed.
     """
     if not sample_file.exists() or get_setting("sample_loaded_on", "", db_file) == str(today):
         return
@@ -251,7 +253,7 @@ def ensure_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path =
         created_at = f"{chatted_on} 09:{number:02d}"
         save_lead(
             Lead(
-                token=f"sample-{number}", name=record["name"], source=record["source"], created_at=created_at,
+                token=secrets.token_urlsafe(6), name=record["name"], source=record["source"], created_at=created_at,
                 call_time=f"{call_day} {record['call_at']}" if has_call else "",
                 messages=record["messages"], chat_done=record["chat_done"],
                 score=record["score"], brief=record["brief"],

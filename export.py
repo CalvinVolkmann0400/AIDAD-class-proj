@@ -7,10 +7,7 @@ import csv
 import io
 
 import engine
-from models import DIMENSIONS, Lead, Offer
-
-OUTCOMES = {"pending": "No result yet", "closed": "Showed and closed",
-            "not_closed": "Showed, did not close", "no_show": "No-show"}
+from models import DIMENSIONS, OUTCOME_LABELS, Lead, Offer
 
 
 def brief_as_text(lead: Lead, offer: Offer) -> str:
@@ -53,6 +50,6 @@ def leads_as_csv(leads: list[Lead]) -> str:
              engine.band(lead.score) if scored else "",
              {True: "yes", False: "no", None: ""}[lead.qualified]]
             + ([d.score for d in lead.score.dimensions] if scored else [""] * len(DIMENSIONS))
-            + [lead.call_time, OUTCOMES[lead.outcome] if lead.call_time else "", "yes" if lead.is_sample else "no"]
+            + [lead.call_time, OUTCOME_LABELS[lead.outcome] if lead.call_time else "", "yes" if lead.is_sample else "no"]
         )
     return output.getvalue()

@@ -62,7 +62,9 @@ class SimulatedBooking:
         return booking_ref
 
     def send_confirmation(self, lead: Lead, offer: Offer) -> str:
-        return f"Confirmation email to {lead.email or 'no email given'} (simulated)"
+        if not lead.email:
+            return "No email address was given, so no confirmation was sent (simulated)"
+        return f"Confirmation email to {lead.email} (simulated)"
 
 
 def get_provider() -> BookingProvider:

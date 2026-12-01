@@ -33,7 +33,7 @@ def test_saving_again_updates_the_same_row(tmp_path):
     lead.outcome = "closed"
     lead.score = ScoreResult(
         enough_information=True,
-        dimensions=[DimensionScore(name="pain", score=4, reason="r", quote="Hello there", quote_verified=True)],
+        dimensions=[DimensionScore(name="urgency", score=4, reason="r", quote="Hello there", quote_verified=True)],
     )
     lead.brief = Brief(summary_lines=["a", "b", "c"], key_quotes=["Hello there"], unknowns=["x"], opening_line="Hi Sam")
     storage.save_lead(lead, db)

@@ -3,7 +3,7 @@ filters, the hero number, the KPI row, the funnel beside Needs attention, week b
 whether the score predicts sales, and recent leads beside the closer's next calls.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 import streamlit as st
 
@@ -29,16 +29,14 @@ with st.container(key="overview_filters", horizontal=True, vertical_alignment="b
 
 period = period or "Last 4 weeks"
 in_period = metrics.in_period(leads, today, period)
-days = metrics.PERIODS[period]
-first_day = today - timedelta(days=days - 1) if days else None
-clicks_in_period = [when for when in click_dates if first_day is None or first_day <= date.fromisoformat(when[:10]) <= today]
+clicks_in_period = metrics.clicks_in_period(click_dates, today, period)
 
 # ----- 2. The hero number: qualified calls booked -----
 with st.container(key="overview_hero"):
     ui.stat_tile(metrics.hero(leads, today, period), hero=True)
 
 # ----- 3. The KPI row -----
-ui.kpi_row(metrics.kpis(leads, click_dates, today, period, offer))
+ui.kpi_row(metrics.kpis(leads, today, period, offer))
 
 # ----- 4. The funnel, with Needs attention beside it -----
 funnel_side, attention_side = st.columns([2, 1], gap="large")

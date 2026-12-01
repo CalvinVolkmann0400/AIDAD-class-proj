@@ -8,7 +8,7 @@ A running list of things found during the UI overhaul that sit in Calvin's area 
 2. **The database is a local SQLite file** (`sunsettr.db`, see `storage.py`). Any hosted copy loses it on restart. Moving to Supabase Postgres means replacing the functions in `storage.py`; the rest of the app only calls those functions.
 3. **The offer is a file the owner edits while the app runs** (`offer.json`, saved by `storage.save_offer`). Hosted disks are often read-only or reset, so the offer belongs in the database too.
 4. **Roles come from email lists in the secrets file** (`auth.py`). With Supabase Auth, a role column on the user's profile plus row-level security is the usual replacement. If you keep Streamlit's Google sign-in instead, the email lists still work.
-5. **Two leads can book the same slot.** `app_pages/lead_chat.py` reads the booked times and then saves, in two steps. A unique constraint on (closer, call start time) in the database closes the gap. Google Calendar's free/busy check helps but does not replace it.
+5. **Two leads can book the same slot.** Booking now goes through `booking.book`; the simulated version re-checks the slot inside one SQLite write (`BEGIN IMMEDIATE`) and raises `SlotTaken`. On Supabase, a unique constraint on (closer, call start time) is the equivalent. Google Calendar's free/busy check helps but does not replace it.
 6. **Call times are plain text with one hard-coded time zone** (`"YYYY-MM-DD HH:MM"`, `storage.CALL_TIMEZONE`). Google Calendar needs time-zone-aware timestamps; storing UTC with the lead's zone alongside is the usual approach.
 7. **Sample data loads whenever the app opens** (`storage.ensure_sample_data`, called from `app.py`). With a shared hosted database that should be a one-off seed script instead.
 

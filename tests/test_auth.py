@@ -6,7 +6,7 @@ OWNERS = ["Maya@example.com"]
 CLOSERS = ["jordan@example.com", " second.closer@example.com "]
 
 
-def test_owner_and_closer_addresses_get_their_workspace():
+def test_owner_and_closer_addresses_get_their_view():
     assert auth.role_for("maya@example.com", OWNERS, CLOSERS) == "owner"
     assert auth.role_for("jordan@example.com", OWNERS, CLOSERS) == "closer"
 

@@ -142,23 +142,6 @@ def past_calls(leads: list[Lead], today: date) -> list[Lead]:
     return sorted(done, key=lambda lead: lead.call_time, reverse=True)
 
 
-def needs_attention(leads: list[Lead], today: date) -> list[tuple[Lead, str]]:
-    """Leads the closer should look at, each with the reason."""
-    items = []
-    for lead in past_calls(leads, today):
-        if lead.outcome == "pending":
-            items.append((lead, "The call day has passed. Record what happened."))
-    for lead in leads:
-        if lead.chat_done and lead.qualified and not lead.call_time:
-            items.append((lead, "Qualified but has not picked a call time yet."))
-    for lead in upcoming_calls(leads, today):
-        if lead.score is None or lead.brief is None:
-            items.append((lead, "The score and brief have not been generated yet."))
-        elif not lead.score.enough_information:
-            items.append((lead, "The lead said too little in the chat to score. Plan extra discovery."))
-    return items
-
-
 def closer_numbers(leads: list[Lead], today: date) -> dict:
     """The closer's at-a-glance numbers."""
     upcoming = upcoming_calls(leads, today)
@@ -182,7 +165,8 @@ class Kpi:
     value: float | None  # None when there is nothing to measure yet (for example no calls held)
     previous: float | None  # the same number for the previous period of equal length (None for "All time")
     kind: Literal["rate", "count", "money"]  # rate = a share from 0 to 1
-    history: list[float] = field(default_factory=list)  # one value per week, oldest first, for a sparkline
+    # One value per week, oldest first, for a sparkline. None = nothing to measure that week (a gap).
+    history: list[float | None] = field(default_factory=list)
 
     @property
     def change(self) -> float | None:
@@ -227,6 +211,14 @@ def in_previous_period(leads: list[Lead], today: date, period: str) -> list[Lead
     return [lead for lead in leads if window[0] <= created_day(lead) <= window[1]]
 
 
+def clicks_in_period(click_dates: list[str], today: date, period: str) -> list[str]:
+    """The link clicks within the period (the same days in_period uses for leads)."""
+    window = _window(today, period)
+    if window is None:
+        return list(click_dates)
+    return [when for when in click_dates if window[0] <= date.fromisoformat(when[:10]) <= window[1]]
+
+
 def _weeks_back(leads: list[Lead], today: date, weeks: int = HISTORY_WEEKS) -> list[list[Lead]]:
     """The leads of each of the last few weeks (Monday to Sunday), oldest first."""
     groups = []
@@ -252,8 +244,10 @@ def qualified_rate(leads: list[Lead]) -> float | None:
     return _ratio(sum(bool(lead.qualified) for lead in scored), len(scored))
 
 
-def revenue_closed(leads: list[Lead], offer: Offer) -> float:
-    """Closed deals times the offer's full price, in whole dollars."""
+def revenue_closed(leads: list[Lead], offer: Offer) -> float | None:
+    """Closed deals times the offer's full price, in whole dollars (None when there are no leads to measure)."""
+    if not leads:
+        return None
     return float(sum(lead.outcome == "closed" for lead in leads) * offer.price_amount)
 
 
@@ -268,16 +262,15 @@ def _kpi(label: str, kind: str, measure, leads: list[Lead], today: date, period:
     history = [measure(week) for week in _weeks_back(leads, today)]
     return Kpi(label=label, value=measure(in_period(leads, today, period)),
                previous=measure(previous) if previous is not None else None, kind=kind,
-               history=[float(value) if value is not None else 0.0 for value in history])
+               history=[float(value) if value is not None else None for value in history])
 
 
-def kpis(leads: list[Lead], clicks: list[str], today: date, period: str, offer: Offer) -> list[Kpi]:
+def kpis(leads: list[Lead], today: date, period: str, offer: Offer) -> list[Kpi]:
     """The KPI row: chat finish rate, qualified rate, show rate, close rate, revenue closed.
 
     Each lead counts in the period they opened the chat (as in weekly()), so a number follows
-    one group of visitors all the way down. clicks (the click dates) is accepted for tiles that
-    start from link clicks; none of these five does. In the history, a week with nothing to
-    measure shows as 0.
+    one group of visitors all the way down. In the history, a week with nothing to measure
+    is None, so the sparkline shows a gap instead of a false zero.
     """
     return [
         _kpi("Chat finish rate", "rate", finish_rate, leads, today, period),
@@ -311,14 +304,15 @@ def journey_stage(lead: Lead) -> int:
 
 def owner_attention(leads: list[Lead], now: datetime) -> list[tuple[Lead, str]]:
     """Things the owner should look at, each with the reason:
-    chats left unfinished in the last 48 hours, past calls with no result recorded,
+    chats the lead started (sent a message) but left unfinished in the last 48 hours,
+    past calls with no result recorded,
     and finished chats whose score or brief is missing.
     """
     items = []
     for lead in leads:
         opened = datetime.strptime(lead.created_at, "%Y-%m-%d %H:%M")
         recent = now - timedelta(hours=ABANDONED_WITHIN_HOURS) <= opened <= now - timedelta(minutes=STILL_CHATTING_MINUTES)
-        if not lead.chat_done and recent:
+        if has_started(lead) and not lead.chat_done and recent:  # the funnel's "Chatted", not a bare click
             items.append((lead, "Left the chat before finishing."))
     for lead in leads:
         if lead.call_time and lead.outcome == "pending" and datetime.strptime(lead.call_time, "%Y-%m-%d %H:%M") < now:

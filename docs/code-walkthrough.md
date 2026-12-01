@@ -31,7 +31,7 @@ A 30-second map first:
 - `quote_verified` and `is_sample` are set by our own code, never by the AI.
 
 **Try it.** In a terminal: `uv run python`, then
-`from models import DimensionScore` and `DimensionScore(name="pain", score=9, reason="x", quote="")`.
+`from models import DimensionScore` and `DimensionScore(name="urgency", score=9, reason="x", quote="")`.
 Read the error. That error is the safety net.
 
 ---
@@ -137,7 +137,8 @@ and the SQLite database (`sunsettr.db`).
   opened the chat, so each row follows one week's visitors all the way down.
 - `show_rate()`, `close_rate()` and `rates_by_band()` are a few lines each. `rates_by_band()` is
   the check on whether the AI's score means anything.
-- `upcoming_calls()`, `past_calls()` and `needs_attention()` decide what the closer sees.
+- `upcoming_calls()` and `past_calls()` decide what the closer sees; `owner_attention()` fills the owner's
+  Needs attention list, and `clicks_in_period()` picks the link clicks for the Overview's period.
 - `@dataclass` on `Stage` is a short way to make a class that just holds a few values.
 
 **Try it.** Read `tests/test_metrics.py` next to this file. Each test is a tiny worked example.
@@ -185,7 +186,8 @@ just "pass in the thing you depend on, so you can swap it".
   **Try again** button instead of crashing.
 - `ask_for_retry()` sets a flag in `st.session_state`; on the next rerun the page sees the flag
   and runs the AI step again.
-- `generate_missing()` asks the AI for a lead's score and brief if they are not there yet, and saves them.
+- `generate_missing()` asks the AI for a lead's score and brief if they are not there yet, runs the gate
+  (Qualified or not) if it never ran, and saves them.
 - `open_lead()` jumps to the lead file with one lead already chosen.
 - The pieces every view shares: `journey_track()` (the seven dots), `stat_tile()` and `kpi_row()`
   (headline numbers with a sparkline), `funnel_chart()`, `weekly_charts()` and `score_band_chart()`
@@ -275,9 +277,9 @@ Run `uv run pytest`. Each function starting with `test_` is one check.
   retried, a hanging call times out.
 - `test_storage.py` — whatever is saved comes back the same ("round trip"), clicks are counted,
   sample data loads with dates around today. Uses a temporary folder so the real database is never touched.
-- `test_export.py` and `test_auth.py` — the downloads contain the right content; email addresses map to the right workspace.
+- `test_export.py` and `test_auth.py` — the downloads contain the right content; email addresses map to the right view (owner, closer, or no access).
 - `test_app.py` — drives the real screens with Streamlit's `AppTest`: every page opens, a lead cannot reach
-  the other workspaces, and a whole lead chat runs from name to booked call. It uses a throwaway database
+  the closer's or the owner's pages, and a whole lead chat runs from name to booked call. It uses a throwaway database
   and the practice AI, which is why the full test run takes about two minutes.
 
 **A good first exercise:** add a test to `test_metrics.py` with two leads who both closed, and

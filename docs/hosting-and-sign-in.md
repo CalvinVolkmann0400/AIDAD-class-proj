@@ -43,11 +43,13 @@ laptop; the first real deploy is the test.
 ### Good to know
 
 - **The hosted database is temporary.** When the app restarts or is redeployed, real leads are
-  wiped and the sample data loads again. After a test session, use **Leads and chat logs →
+  wiped and the sample data loads again. After a test session, use **All leads →
   Export to CSV** to keep the results.
 - **It may go to sleep** when nobody uses it for a while. Open it a few minutes before a demo.
 - **Every push to `master` redeploys it** automatically.
-- Until Part 2 is done, anyone with the address can open every workspace.
+- Until Part 2 is done, the sign-in screen offers the two demo accounts (Owner and Closer), so anyone
+  with the address can open the owner's and the closer's views. Once Google sign-in is set up, the demo
+  accounts disappear and each Google address gets the owner's view, the closer's view, or no access.
 
 ---
 
