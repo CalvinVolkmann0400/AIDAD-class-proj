@@ -163,18 +163,18 @@ just "pass in the thing you depend on, so you can swap it".
 
 - **Streamlit reruns the whole script from top to bottom on every click.** Ordinary variables are
   forgotten between reruns. `st.session_state` is the memory that survives, one per browser tab.
-- The role is worked out once per tab: a link with `?lead=...` means the lead; otherwise the start
-  screen lets you choose closer or owner. It is kept in `st.session_state.role`.
+- The role is worked out on every rerun. A link with `?lead=new` (or `?lead=<a lead's code>`)
+  means the lead simulation, with no sign-in. Otherwise `auth.account_role()` says who is signed
+  in: "owner", "closer", or nobody, which shows the sign-in screen. It is kept in
+  `st.session_state.role`.
 - `PAGES` is a dictionary: for each role, the list of pages that role may open.
   `st.navigation(PAGES[role], ...)` registers only those pages, so a lead's session simply does
-  not contain the closer's or owner's pages.
-- The lead and the start screen get `position="hidden"` (no menu at all); the closer and the
-  owner get a sidebar with the wordmark and, where allowed, the **View as** control.
-- When sign-in is set up, `auth.account_role()` says which workspace the signed-in person gets.
-  A closer always lands in the closer workspace; only an owner may preview the other views.
+  not contain the closer's or owner's pages, and the closer's does not contain the owner's.
+- The lead and the sign-in screen get `position="hidden"` (no menu at all); the closer and the
+  owner get a sidebar with the wordmark, who is signed in, and **Sign out**.
+- There is no role switch inside the app. To show another view, sign out and sign in as the
+  other account.
 - `ui.brand()` is called once here, so every page gets the Sunsettr styling.
-- This is role separation, not security: there are no passwords yet. That is the first item in
-  `docs/remaining-tasks.md`.
 
 ---
 
@@ -186,14 +186,17 @@ just "pass in the thing you depend on, so you can swap it".
 - `ask_for_retry()` sets a flag in `st.session_state`; on the next rerun the page sees the flag
   and runs the AI step again.
 - `generate_missing()` asks the AI for a lead's score and brief if they are not there yet, and saves them.
-- `set_role()` and `open_lead()` move between roles and pages. `view_switch()` draws the
-  Lead / Closer / Owner control that lets one presenter show all three views; a real lead would not have it.
-- `BRAND_CSS`, `brand()`, `wordmark()`, `eyebrow()` and `bar()` hold the small amount of styling the
-  theme file cannot express: the two-colour wordmark, the label with the pink dash, the pink progress
-  bars, the rounded chat card and the chat bubbles. Everything else about the look (colours, font,
-  square corners) lives in `.streamlit/config.toml`.
+- `open_lead()` jumps to the lead file with one lead already chosen.
+- The pieces every view shares: `journey_track()` (the seven dots), `stat_tile()` and `kpi_row()`
+  (headline numbers with a sparkline), `funnel_chart()`, `weekly_charts()` and `score_band_chart()`
+  (Altair charts with a takeaway sentence and a "Show as table" switch), and `lead_row()` (one
+  list row with its journey track and an Open button).
+- The lead's phone: `phone_frame()`, `social_post()`, `progress_bar()`, `suggested_replies()`,
+  `booking_card()` and `ending_card()`.
+- `BRAND_CSS` holds the styling the theme file cannot express. `DESIGN.md` lists the container
+  keys it styles, so a page gets the look by using the right `key=`.
 - `plain()` escapes dollar signs, because Streamlit would otherwise read `$3,000 … $1,100` as a
-  maths formula. `percent()` and `nice_time()` format numbers and dates.
+  maths formula. `percent()`, `money()` and `nice_time()` format numbers and dates.
 - `show_chat()`, `show_score_cards()`, `show_score_compact()` and `show_brief()` draw a lead's
   chat, score and brief the same way wherever they appear.
 
@@ -205,38 +208,46 @@ All of them follow the same pattern: read what is needed from the database, deci
 
 | File | Who | What it does |
 |---|---|---|
-| `start.py` | everyone | Three cards for choosing a role |
-| `lead_chat.py` | lead | Counts the link click, asks the name, runs the chat, quietly asks the AI for the score and brief, then lets the lead pick a call time |
-| `closer_dashboard.py` | closer | Five numbers, upcoming calls with Brief / Score / Chat log buttons, and "needs attention" |
-| `closer_calendar.py` | closer | Upcoming calls by day with result buttons, and the history table |
-| `lead_file.py` | closer, owner | One lead: call result, brief, score cards, chat log, and "Generate now" if the AI has not scored it |
-| `owner_funnel.py` | owner | Headline numbers, one row per funnel level, the biggest leak, results by score band |
-| `owner_leads.py` | owner | Every lead in a table; pick a row to open the lead file |
-| `offer.py` | owner | A form whose Save button writes `offer.json`, with the raw file beside it |
-| `settings.py` | owner | The lead chat link, the AI connection test, the sign-in status, and showing, hiding or resetting the sample data |
+| `sign_in.py` | nobody signed in | Google sign-in, or the two demo accounts until Google is set up; "See it as a lead" opens the simulation |
+| `lead_simulation.py` | lead | The phone: the social post (counts the click), the welcome step, the chat with a progress bar and suggested replies, then the score, the qualify gate and the brief; a qualified lead books a call, anyone else gets the not-a-fit ending |
+| `closer_appointments.py` | closer | Upcoming and past calls by day on the left; the chosen person's journey, brief, score and chat on the right, and the call result once the call time has passed |
+| `owner_overview.py` | owner | Period filter, qualified calls booked, the KPI row, the funnel, Needs attention, week by week, score bands, recent leads and next calls |
+| `owner_leads.py` | owner | Every lead in a table, with how far each got in words; pick a row to open the lead file; CSV export |
+| `lead_file.py` | closer, owner | One lead: journey, qualified, call result, brief, score cards, chat, and "Generate now" if the AI has not scored it |
+| `lead_details.py` | (not a page) | The pieces Appointments and the lead file share: the header, recording the result, "Generate now", and the brief / score / chat views |
+| `offer.py` | owner | A form whose Save button writes `offer.json` (including the price for revenue and the social post), with the raw file beside it |
+| `settings.py` | owner | The qualify threshold, the simulation link, the booking provider, the AI connection test, the sign-in status, and the sample data |
 
 Things worth noticing:
 
-- In `lead_chat.py`, `st.query_params["lead"] = lead.token` puts the lead's personal code in the
-  address bar, so refreshing the page keeps the same chat.
-- In `closer_calendar.py`, `on_click=record, args=(lead, "closed")` means "when this button is
-  clicked, call `record(lead, "closed")`".
+- In `lead_simulation.py`, `st.query_params.from_dict({"lead": lead.token})` puts the lead's
+  personal code in the address bar, so refreshing the page carries on with the same lead.
+  Before the lead exists, a visit code (`?v=...`) makes sure one visit counts one click.
+- The qualify decision is one line of plain code: `engine.qualifies(score, storage.qualify_threshold())`.
+- Booking goes through `booking.get_provider()`: `free_slots`, `book` (which raises `SlotTaken`
+  if someone took the time a moment ago) and `send_confirmation`. The page never writes the call
+  time itself.
+- `on_click=auth.sign_out` means "when this button is clicked, call `auth.sign_out()`" before
+  the page reruns.
 - `st.stop()` ends a page early (for example when there are no leads yet).
 
 ---
 
 ## 10. `auth.py` and `export.py` — sign-in and downloads
 
-**`auth.py`** is three small functions around Streamlit's built-in Google login:
+**`auth.py`** is a few small functions:
 
-- `is_configured()` is True once the secrets file has an `[auth]` section. Until then the app runs
-  in local mode and the start screen opens any workspace.
+- `is_configured()` is True once the secrets file has an `[auth]` section (Google sign-in).
+- `account_role()` says who is signed in, in either mode: with Google it looks the email up in
+  the `[roles]` lists; without it, it reads the demo account picked on the sign-in screen
+  (`st.session_state.demo_role`).
 - `role_for(email, owner_emails, closer_emails)` turns an email address into "owner", "closer" or
   nothing. It is plain Python, so it is easy to test.
-- `account_role()` asks Streamlit who is signed in (`st.user`) and looks them up in the `[roles]` lists.
+- `sign_in_demo(role)` and `sign_out()` are what the sign-in and Sign out buttons call.
 
-The app never sees a password: Google checks who the person is and Streamlit hands the app a
-verified email address.
+With Google, the app never sees a password: Google checks who the person is and Streamlit hands
+the app a verified email address. The demo accounts have no password at all; they are a stand-in
+for the class demo, not security.
 
 **`export.py`** builds text for the two download buttons: `brief_as_text()` (one lead's brief) and
 `leads_as_csv()` (every lead with scores and call results, using Python's built-in `csv` module so

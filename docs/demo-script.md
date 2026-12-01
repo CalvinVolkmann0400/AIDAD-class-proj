@@ -1,10 +1,12 @@
 # Two-minute live demo script
 
-The path: **start screen → lead chat (two answers, live) → closer dashboard → one lead's brief → owner funnel.**
-You move between the three views with the **View as** control (Lead / Closer / Owner).
-This script is for the laptop copy in local mode. On the hosted copy, sign in as the owner first; the rest is the same.
+The path: **sign-in screen → "See it as a lead" (the phone: post, chat, booking) → sign in as the
+closer (the new call is in Appointments) → sign out → sign in as the owner (Overview).**
+You switch views by signing out and signing in as the other demo account. There is no role switch
+inside the app. On the hosted copy with Google sign-in, use the owner and closer Google accounts
+instead of the demo buttons; the rest is the same.
 
-Typing two answers shows the AI really choosing its questions. Everything after that reads
+Typing two answers shows the AI really choosing its questions. Everything after the chat reads
 saved leads from the database, so it cannot stall.
 
 ## Before class (five minutes)
@@ -15,95 +17,94 @@ saved leads from the database, so it cannot stall.
    uv run streamlit run app.py
    ```
 
-2. The browser opens at `http://localhost:8501` on the **start screen** with three cards: Lead, Closer, Owner.
-3. Click **Open the owner workspace**, open **Settings**, and click **Test the AI connection**.
+2. The browser opens at `http://localhost:8501` on the **sign-in screen**.
+3. Click **Owner · Maya Coaching**, open **Settings**, and click **Test the AI connection**.
    - "success" means the live chat is safe to try.
-   - If it fails or takes more than about 10 seconds, skip Step 1 below and start at Step 2.
-4. Refresh the page (F5) to get back to the start screen.
+   - If it fails or takes more than about 10 seconds, play the lead by tapping the suggested
+     replies only (Step 1 still works, it just uses the practice script).
+4. Click **Sign out** in the sidebar to get back to the sign-in screen.
 5. Make the browser text bigger (Ctrl and +) so the back row can read it.
 
 ## The demo
 
-### Step 1 — the lead's view, live (about 45 seconds)
+### Step 1 — the lead, live (about 60 seconds)
 
-On the start screen click **Open the lead chat**.
+On the sign-in screen click **See it as a lead**.
 
-**Say:** "This is all a lead ever sees: one chat, no menu. Notice the first message says it's an AI."
+**Say:** "A lead never signs in. They see a post from the business on social media and tap the link."
 
-Type a name (for example `Alex Morgan`) and click **Start the chat**. Click in the reply box
-before typing each answer (it loses focus while the AI is replying). Then type:
+Click **Take the 2-minute chat** on the post. Type a name (for example `Alex Morgan`) and an
+email, then click **Start**.
+
+**Say:** "The first message says it's an AI. The bar at the top fills as it learns what the closer
+needs, and the buttons are suggested replies, so the lead can tap instead of type."
+
+Type the first answer (or tap a suggestion):
 
 > I lost two big clients this spring and my income has been up and down ever since.
 
-Wait for the reply (the spinner says "AI is thinking"). Replies usually take 2 to 5 seconds.
-Keep talking while it thinks.
+Wait for the reply (the spinner says "AI is thinking", usually 2 to 5 seconds). Then type a
+second answer with a question back to the AI:
 
-**Say:** "I didn't script that question. The AI chose it from what I just said."
+> I tried an online course last year. How much does your program cost?
 
-Type the second answer, which includes a question back to the AI:
+**Say:** "It may only answer from the offer file, so the price is the one in the file."
 
-> I tried an online course last year but never finished it. How much does your program cost?
+Finish with the suggested replies (the full ones, not "Not sure"). When the chat ends:
 
-**Say:** "It may only answer from the offer file, so the price is the one in the file. When the
-chat ends, the lead picks their own call time, and the AI scores the chat and writes a brief for
-the closer."
+**Say:** "Now my code scores the chat and decides whether this lead qualifies. Qualified leads
+pick a time right here; everyone else gets a polite 'not the right fit right now'."
 
-(If you have a spare minute, finish the chat with two or three more answers, pick a day and a time,
-and click **Confirm my call**. The new lead then shows up on the closer's dashboard in Step 2.)
+Pick a day and a time and click **Confirm call**. Point at **You're booked** and the
+confirmation line.
 
-### Step 2 — the closer's view (about 40 seconds)
+### Step 2 — the closer (about 30 seconds)
 
-In the **View as** control at the top right of the chat, click **Closer**.
+Click **Sign in** under the phone, then **Closer · Jordan**.
 
-**Say:** "This is Jordan, the closer. Numbers at the top, then today's and upcoming calls. Each
-call has the lead's score and one line about them."
+**Say:** "This is Jordan. Upcoming calls by day, and the lead we just booked is already here."
 
-Click **Brief** on **Sam Rivera**.
+Click **Open** on the new lead (or on **Sam Rivera**).
 
-**Say:** "This is what Jordan reads a minute before the call: three lines of summary, the lead's
-own words, what's still unknown, and a suggested opening line. The AI gave six scores with a
-quote for each, and my code checked every quote really appears in the chat."
+**Say:** "Before the call Jordan reads this brief: three lines of summary, the lead's own words,
+what's still unknown, and an opening line. The AI gave six scores with a quote for each, and my
+code checked that every quote really appears in the chat." Click the **Score** tab to show it.
 
-(If you have time: click **Score** to show the six cards with the green ticks.)
+### Step 3 — the owner (about 30 seconds)
 
-### Step 3 — the owner's view (about 35 seconds)
+Click **Sign out**, then **Owner · Maya Coaching**.
 
-In the **View as** control in the sidebar, click **Owner**.
+**Say:** "The owner gets the bird's-eye view: qualified calls booked at the top, then the
+rates, and the funnel from link click to closed deal, with the step that loses the most people in
+pink."
 
-**Say:** "And this is the owner. The funnel goes level by level: who clicked the link, who started
-the chat, who finished, who booked a call, who showed up, who bought. The app marks the biggest leak."
+Scroll to **Does the score predict sales** (the score bands).
 
-Point at the pink **Biggest leak** box, scroll past **Week by week** (the same funnel for each of the last
-four weeks), and stop at **Results by score band**.
-
-**Say:** "This last table is the honest test of the idea: do higher scores show up and close more?
-Right now it's sample data, so it's an illustration. Collecting real results is my next step."
+**Say:** "This is the honest test of the idea: do higher scores close more? Right now it's
+sample data, so it's an illustration. Collecting real results is the next step."
 
 ## If something goes wrong
 
 | What you see | What to do | What to say |
 |---|---|---|
-| The spinner runs longer than about 10 seconds | Leave that tab, go to Step 2 | "The free AI tier is busy, so let me show what the closer sees for leads who already finished." |
+| The spinner runs longer than about 10 seconds | Click **Restart simulation** and tap the suggested replies, or go to Step 2 | "The free AI tier is busy, so let me show what the closer sees." |
 | A red box: "The AI could not finish this step" | Click **Try again** once; if it fails again, go to Step 2 | "This is the failure handling: it tells me honestly instead of making something up." |
-| Orange **Practice mode** banner | Skip Step 1's typing; start at Step 2 | "I'll show leads that already went through the real AI." |
+| Orange **Practice mode** banner | Carry on: tap the full suggested replies to play a strong lead | "This is the practice script, so the questions are fixed." |
+| The lead gets the not-a-fit ending | Say why, then **Restart simulation** and give fuller answers | "Short, unsure answers don't reach the threshold, so no call is booked." |
 | The app will not start at all | Use the screenshots in `docs/screenshots/` on the slides | "Here are screenshots from last night's run." |
-
-A red error box is not a disaster. It is one of the features: a time limit, three tries, and an
-honest message.
 
 ## Good to know
 
-- The free AI tier allows only a limited number of requests a day. One practice chat is fine; do not run five in a row right before class.
-
+- The free AI tier allows only a limited number of requests a day. One live chat is fine; do not run five in a row right before class.
 - The closer and owner pages never call the AI, so Steps 2 and 3 always work.
-- Refreshing a closer or owner page sends you back to the start screen (there is no real sign-in). Just pick the role again.
-- Switching from Lead to Closer and back keeps the same lead chat. To play a second lead, finish the first one and click **Start a new chat**.
-- The lead's chat survives a refresh, because its link contains that lead's personal code.
-- Dashboards show a "Sample data is on" badge. If asked: the sample leads' chats, scores and briefs came from the real AI; their call results are made up. **Settings → Show sample data** turns them off to show real leads only.
-- Two things worth showing if there is time: **Download brief** on a lead's file, and **Export to CSV** on the owner's Leads page.
+- Refreshing the lead's phone carries on with the same lead, because the address bar holds that lead's code. **Restart simulation** starts a new visitor from the post.
+- Refreshing a closer or owner page with the demo accounts goes back to the sign-in screen. Just pick the account again.
+- The qualify threshold is in **Settings** (60 by default). Raising it is an easy way to show the not-a-fit ending.
+- Dashboards show a "Sample data is on" badge. If asked: the sample leads' chats and briefs came from the real AI; their scores were converted by hand and their call results are made up. The **Sample data** switch on the Overview turns them off.
+- Worth showing if there is time: **Download brief** on a lead, and **Export to CSV** on **All leads**.
 
 ## Rehearse
 
 - Run the whole path twice with a timer. Aim for two minutes.
 - Practise the two sentences about the quote check in Step 2. They are the most important part.
-- Practise skipping Step 1 once, so it feels normal if the AI is slow.
+- Practise the not-a-fit path once, so it feels normal if it happens live.

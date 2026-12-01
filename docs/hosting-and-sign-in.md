@@ -37,7 +37,7 @@ laptop; the first real deploy is the test.
 
 6. Click **Save**, then deploy. The first start takes a few minutes while it installs the packages
    (it reads them from `uv.lock`).
-7. Open your address. You should see the start screen. Open **Owner → Settings** and click
+7. Open your address. You should see the sign-in screen. Click the **Owner** demo account, open **Settings** and click
    **Test the AI connection**. "success" means the hosted copy can reach the AI.
 
 ### Good to know
@@ -107,26 +107,29 @@ Copy the line it prints. It is a random password the app uses to protect the sig
 
 ### 2d. Check it
 
-1. Open your address. The start screen now shows **Sign in with Google**.
-2. Sign in with the owner address. You should land on the owner's Funnel page, and
-   **Settings → Sign-in** should say "On: Google sign-in".
+1. Open your address. The sign-in screen now shows **Sign in with Google** instead of the two
+   demo accounts.
+2. Sign in with the owner address. You should land on the owner's **Overview**, and
+   **Settings → Sign-in** should say "Google sign-in".
 3. In a private browser window, open `https://YOUR-APP-NAME.streamlit.app/?lead=new`.
-   The lead chat should open with no sign-in and no "View as" control.
+   The lead simulation should open with no sign-in.
 4. Sign in with an address that is on neither list. You should see "No access".
 
 ### How it behaves once sign-in is on
 
-- **Owner:** gets the owner workspace, and a **View as** control to preview the closer and lead views.
-- **Closer:** gets only the closer workspace.
-- **Lead:** opens the chat link, never signs in, and never sees anything else.
+- **Owner:** gets only the owner's pages (Overview, All leads, Lead file, Offer, Settings).
+- **Closer:** gets only Appointments and the lead file.
+- **Lead:** opens the simulation link, never signs in, and never sees anything else.
+- **Sign out** in the sidebar goes back to the sign-in screen. There is no role switch inside the
+  app; to show another view, sign in with the other account.
 - **Anyone else:** "No access".
 
 ### Sign-in on your laptop too (optional)
 
 Create a file `.streamlit/secrets.toml` in the project folder with the same contents as step 2c,
 but with `redirect_uri = "http://localhost:8501/oauth2callback"`. That file is git-ignored, so it
-is never committed. Without it, the laptop copy stays in local mode, where the start screen
-opens any workspace.
+is never committed. Without it, the laptop copy uses the two demo accounts on the sign-in
+screen (Owner and Closer), which need no password.
 
 ### If something goes wrong
 
