@@ -4,19 +4,65 @@ It is used when there is no API key, and by the tests, so the app can be built
 and tried without calling Google. It has the same generate() method as
 llm.GeminiClient, but it only returns fixed, pre-written answers. The app
 labels this clearly on screen so nobody mistakes it for real AI output.
+
+The practice chat: the opening message (written by engine.opening_message) asks
+why now, and each lead answer after that covers the next signal in SIGNAL_ORDER.
+After five answers all five signals are known and the chat ends. Every question
+comes with suggested replies: some full answers and one short, unsure one, so a
+presenter can play either a strong lead or a weak one by tapping.
+
+The practice score is a rule of thumb, not a judgement. The answer that covered
+each signal is scored on how much the lead said:
+  no answer                                   0
+  an unsure answer ("not sure", "maybe"...) under 8 words   1
+  any other answer under 4 words              2
+  4 to 7 words                                4
+  8 words or more                             5
+Fit with the offer is the rounded average of the five. So full answers come out
+around 80 (qualified at the default threshold of 60) and short or unsure ones
+around 20, which the code also marks as not enough information (under 25 words).
 """
 
 import json
 
-from models import DIMENSIONS
+from models import DIMENSIONS, SIGNALS
 
+# Which signal each lead answer covers, in the order the practice chat asks about them.
+SIGNAL_ORDER = ["urgency", "intent", "financial readiness", "decision-making ability", "timing"]
+assert sorted(SIGNAL_ORDER) == sorted(SIGNALS)
+
+# The question after each lead answer, with the replies the lead can tap.
 SCRIPTED_QUESTIONS = [
-    "Thanks for sharing that. What have you already tried to fix this?",
-    "Got it. Is anyone else part of this decision, or is it up to you?",
-    "What result in the next 90 days would make this feel worth it?",
-    "And how soon would you want to get started?",
+    ("Thanks for sharing that. What result would you most want from this?",
+     ["Steady clients every month, without the chasing", "A clear plan for finding new clients",
+      "Not sure yet"]),
+    ("Got it. Have you paid for anything to solve this before, or set a budget aside for it?",
+     ["Yes, I paid for a course last year", "I've set a budget aside for this", "Not really, no"]),
+    ("Thanks. Is anyone else part of this decision, or is it up to you?",
+     ["It's my decision, I run the business alone", "I'd talk it through with my partner", "Don't know"]),
+    ("And how soon would you want to get started?",
+     ["Within the next two weeks if possible", "Sometime next month, after a busy patch", "Maybe next year"]),
 ]
-GOODBYE = "Thank you, that is everything I need. The closer will read a summary before your call."
+GOODBYE = "Thank you, that is everything I need. Thanks for taking the time to chat."
+UNSURE_WORDS = ["not sure", "don't know", "dont know", "no idea", "maybe", "not really", "no plans",
+                "just browsing", "just looking", "just curious", "whatever", "idk"]
+
+
+def practice_score(answer: str | None) -> int:
+    """Score one answer with the rule of thumb described at the top of this file."""
+    if not answer:
+        return 0
+    words = len(answer.split())
+    if words < 8 and any(phrase in answer.lower() for phrase in UNSURE_WORDS):
+        return 1
+    if words < 4:
+        return 2
+    return 4 if words < 8 else 5
+
+
+def short_quote(answer: str) -> str:
+    """The first 25 words of an answer: still the lead's own words, so the quote check passes."""
+    return " ".join(answer.split()[:25])
 
 
 class PracticeClient:
@@ -26,22 +72,28 @@ class PracticeClient:
         shape = schema.get("title")
 
         if shape == "ChatTurn":
+            known = SIGNAL_ORDER[:len(lead_lines)]  # each answer so far covered one more signal
             asked = len(lead_lines) - 1  # how many scripted questions were used so far
             if asked < len(SCRIPTED_QUESTIONS):
-                return json.dumps({"reply": SCRIPTED_QUESTIONS[asked], "done": False})
-            return json.dumps({"reply": GOODBYE, "done": True})
+                question, options = SCRIPTED_QUESTIONS[asked]
+                return json.dumps({"reply": question, "suggested_replies": options,
+                                   "signals_known": known, "done": False})
+            return json.dumps({"reply": GOODBYE, "suggested_replies": [], "signals_known": known, "done": True})
 
         if shape == "ScoreResult":
-            dimensions = [
-                {
+            answers = dict(zip(SIGNAL_ORDER, lead_lines))  # the answer that covered each signal
+            points = {signal: practice_score(answers.get(signal)) for signal in SIGNALS}
+            points["fit with the offer"] = round(sum(points.values()) / len(SIGNALS))
+            longest = max(lead_lines, key=len) if lead_lines else ""
+            dimensions = []
+            for name in DIMENSIONS:
+                quote = answers.get(name) or (longest if name == "fit with the offer" else "")
+                dimensions.append({
                     "name": name,
-                    "score": 3 if lead_lines else 0,
-                    "reason": "Practice mode: a fixed middle score, not a real judgement.",
-                    # Use the lead's own lines as quotes so the quote check passes.
-                    "quote": lead_lines[i % len(lead_lines)] if lead_lines else "",
-                }
-                for i, name in enumerate(DIMENSIONS)
-            ]
+                    "score": points[name],
+                    "reason": "Practice mode: a rule of thumb based on how much the lead wrote, not a real judgement.",
+                    "quote": short_quote(quote) if points[name] else "",
+                })
             return json.dumps({"enough_information": bool(lead_lines), "dimensions": dimensions})
 
         if shape == "Brief":
@@ -52,7 +104,7 @@ class PracticeClient:
                         f"The lead sent {len(lead_lines)} messages in the chat.",
                         "Add your API key to get a real brief.",
                     ],
-                    "key_quotes": lead_lines[:3],
+                    "key_quotes": [short_quote(line) for line in lead_lines[:3]],
                     "unknowns": ["Everything a real AI would notice is missing in practice mode."],
                     "opening_line": "Thanks for making time today. What would you most like to get out of this call?",
                 }

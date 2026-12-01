@@ -12,13 +12,19 @@ from pydantic import BaseModel, Field
 
 # The six things a lead is scored on. Each one is scored 0 to 5.
 DIMENSIONS = [
-    "pain",
+    "financial readiness",
+    "decision-making ability",
+    "intent",
+    "timing",
     "urgency",
-    "decision authority",
     "fit with the offer",
-    "investment readiness",
-    "commitment",
 ]
+# The first five are the "signals": the chat keeps going until it has learned all five.
+SIGNALS = DIMENSIONS[:5]
+
+# The journey track: the stages a lead can reach, in order. A lead reaches a stage only
+# after reaching every stage before it.
+JOURNEY = ["Clicked", "Chatted", "Finished", "Qualified", "Booked", "Showed", "Closed"]
 
 
 class Offer(BaseModel):
@@ -31,6 +37,8 @@ class Offer(BaseModel):
     included: list[str]
     price: str
     length: str
+    price_amount: int = 0  # the full price in whole dollars, used for "revenue closed"
+    social_post: str = ""  # the caption of the simulated social post the lead taps
 
 
 class Message(BaseModel):
@@ -44,13 +52,19 @@ class ChatTurn(BaseModel):
     """What the AI returns for each step of the chat."""
 
     reply: str = Field(description="The next message to send to the lead.")
+    suggested_replies: list[str] = Field(
+        default=[], description="Up to three short answers the lead might give, in the lead's voice."
+    )
+    signals_known: list[str] = Field(
+        default=[], description="Every signal the conversation has covered so far, including earlier ones."
+    )
     done: bool = Field(description="True when the chat is finished and this reply is the goodbye.")
 
 
 class DimensionScore(BaseModel):
     """The score for one dimension, with the AI's reason and its evidence."""
 
-    name: str = Field(description="One of the six dimension names.")
+    name: str = Field(description="One of the six item names.")
     score: int = Field(ge=0, le=5, description="0 = no sign of it, 5 = very strong.")
     reason: str = Field(description="One short sentence explaining the score.")
     quote: str = Field(description="Exact words copied from one lead message, or empty if none.")
@@ -90,3 +104,7 @@ class Lead(BaseModel):
     # pending = no result recorded yet; the other three are set by the closer after the call
     outcome: Literal["pending", "closed", "not_closed", "no_show"] = "pending"
     is_sample: bool = False  # True for the invented sample leads that fill the dashboards
+    email: str = ""  # given on the welcome step; the booking confirmation goes here
+    signals_known: list[str] = []  # the signals covered so far, so the progress bar survives a refresh
+    qualified: bool | None = None  # None until scored; set by engine.qualifies, never by the AI
+    booking_ref: str = ""  # the id the booking provider gave the call ("sim-..." when simulated)

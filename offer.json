@@ -10,5 +10,7 @@
     "Templates for outreach messages, proposals and pricing"
   ],
   "price": "$3,000 paid up front, or three monthly payments of $1,100",
-  "length": "90 days (12 weeks)"
+  "length": "90 days (12 weeks)",
+  "price_amount": 3000,
+  "social_post": "Some months are fully booked, others are dead quiet. If that sounds like your freelance business, our 90-Day Momentum Program helps freelancers and solo consultants build steadier client income with weekly one-to-one coaching. Answer a few quick questions to see if it's right for you."
 }

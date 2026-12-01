@@ -17,6 +17,7 @@ BRIEF = Brief(summary_lines=["Line one", "Line two", "Line three"], key_quotes=[
 def make_lead(**changes) -> Lead:
     lead = Lead(token="t", name="Sam Rivera", created_at="2026-11-15 09:00", source="test",
                 call_time="2026-11-17 14:00", chat_done=True, score=SCORE, brief=BRIEF, outcome="closed",
+                email="sam@example.com", qualified=True,
                 messages=[Message(role="ai", text="Hi"), Message(role="lead", text="I lost two clients, it hurts")])
     return lead.model_copy(update=changes)
 
@@ -24,7 +25,7 @@ def make_lead(**changes) -> Lead:
 def test_brief_text_has_every_part():
     text = export.brief_as_text(make_lead(), OFFER)
     for part in ["PRE-CALL BRIEF: Sam Rivera", "For Jordan, Maya Coaching", "LEAD SCORE: 80 / 100",
-                 "Pain: 4/5", "Line two", '"I lost two clients"', "Budget timing", "Hi Sam, you mentioned"]:
+                 "QUALIFIED TO BOOK: yes", "Financial readiness: 4/5", "Fit with the offer: 4/5", "Line two", '"I lost two clients"', "Budget timing", "Hi Sam, you mentioned"]:
         assert part in text
 
 
@@ -35,9 +36,13 @@ def test_brief_text_for_a_lead_without_enough_information():
 
 
 def test_csv_has_a_header_and_one_row_per_lead():
-    abandoned = make_lead(name="Leo, Park", chat_done=False, score=None, brief=None, call_time="", outcome="pending")
+    abandoned = make_lead(name="Leo, Park", chat_done=False, score=None, brief=None, call_time="", outcome="pending",
+                          email="", qualified=None)
     rows = list(csv.reader(io.StringIO(export.leads_as_csv([make_lead(), abandoned]))))
     assert len(rows) == 3 and rows[0][0] == "Lead" and len(rows[0]) == len(rows[1]) == len(rows[2])
-    assert rows[1][:6] == ["Sam Rivera", "2026-11-15 09:00", "1", "yes", "80", "Strong lead (80+)"]
-    assert rows[1][13] == "Showed and closed"
-    assert rows[2][0] == "Leo, Park" and rows[2][4] == "" and rows[2][13] == ""  # a comma in a name stays in one cell
+    assert rows[0][8:14] == [name.capitalize() for name in DIMENSIONS]
+    assert rows[1][:9] == ["Sam Rivera", "sam@example.com", "2026-11-15 09:00", "1", "yes", "80",
+                           "Strong lead (80+)", "yes", "4"]
+    assert rows[1][15] == "Showed and closed"
+    # a comma in a name stays in one cell; an unscored lead has no score and no gate result
+    assert rows[2][0] == "Leo, Park" and rows[2][5] == "" and rows[2][7] == "" and rows[2][15] == ""

@@ -7,6 +7,10 @@ questions, the scores and the briefs are produced by the real AI, exactly as in
 the app. Call outcomes (showed up, closed) are invented too, so the dashboards
 have something to show; the app labels all of this as sample data.
 
+The sample_data.json in the repo was made with an earlier version of this script,
+then moved to the six current scored items by hand (no AI calls). Running this
+script again would regenerate the missing leads with the real AI.
+
 The script saves after every lead and skips leads it has already done, so it
 can simply be run again if the AI service stops answering part-way.
 """
@@ -31,7 +35,7 @@ CLICK_DAYS_AGO = [1, 1, 2, 3, 3, 4, 5, 8, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 
 
 # Words in the AI's question that tell us which scripted answer fits.
 TOPIC_WORDS = {
-    "tried": ["tried", "already", "so far", "in the past", "before"],
+    "tried": ["tried", "already", "so far", "in the past", "before", "invest", "paid", "budget"],
     "decision": ["decision", "decide", "anyone else", "involved", "partner"],
     "worth_it": ["worth", "result", "outcome", "success", "goal"],
     "start": ["start", "soon", "ready", "begin", "timeline", "when"],
@@ -143,6 +147,7 @@ def run_lead(script: dict, offer) -> dict:
     used = ["why_now"]
     answer = script["answers"]["why_now"]
     chat_done = False
+    signals_known: list[str] = []
     stop_after = script.get("stop_after")
     while not chat_done:
         messages.append(Message(role="lead", text=answer))
@@ -150,6 +155,7 @@ def run_lead(script: dict, offer) -> dict:
         turn = patient(lambda: engine.next_chat_turn(offer, messages))
         messages.append(Message(role="ai", text=turn.reply))
         chat_done = turn.done
+        signals_known = turn.signals_known
         lead_messages = sum(1 for m in messages if m.role == "lead")
         if stop_after and lead_messages >= stop_after:
             break  # this lead walks away mid-chat
@@ -161,6 +167,7 @@ def run_lead(script: dict, offer) -> dict:
         chat_days_ago=script.get("chat_days_ago", 1),
         outcome=script.get("outcome", "pending"),
         messages=[m.model_dump() for m in messages], score=None, brief=None,
+        signals_known=signals_known, qualified=None,
     )
     if chat_done:
         time.sleep(PAUSE_SECONDS)
@@ -169,6 +176,7 @@ def run_lead(script: dict, offer) -> dict:
         brief = patient(lambda: engine.write_brief(offer, messages, score))
         record["score"] = score.model_dump()
         record["brief"] = brief.model_dump()
+        record["qualified"] = engine.qualifies(score, int(storage.QUALIFY_THRESHOLD_DEFAULT))
     return record
 
 

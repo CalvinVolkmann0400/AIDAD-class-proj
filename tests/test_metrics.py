@@ -1,9 +1,9 @@
 """Tests for the dashboard numbers."""
 
-from datetime import date
+from datetime import date, datetime
 
 import metrics
-from models import DIMENSIONS, Brief, DimensionScore, Lead, Message, ScoreResult
+from models import DIMENSIONS, JOURNEY, Brief, DimensionScore, Lead, Message, Offer, ScoreResult
 
 TODAY = date(2026, 11, 17)
 CHAT = [Message(role="ai", text="Hi"), Message(role="lead", text="Hello")]
@@ -15,9 +15,12 @@ def score(points: int, enough: bool = True) -> ScoreResult:
                        dimensions=[DimensionScore(name=n, score=points, reason="r", quote="") for n in DIMENSIONS])
 
 
-def lead(name: str, call_time: str = "", outcome: str = "pending", done: bool = True, points: int | None = 4) -> Lead:
-    return Lead(token=name, name=name, created_at="2026-11-10 09:00", source="test", call_time=call_time,
-                messages=CHAT, chat_done=done, outcome=outcome,
+def lead(name: str, call_time: str = "", outcome: str = "pending", done: bool = True, points: int | None = 4,
+         qualified: bool | None = True, created_at: str = "2026-11-10 09:00") -> Lead:
+    """A test lead. A finished, scored lead passed the gate unless qualified says otherwise."""
+    scored = done and points is not None
+    return Lead(token=name, name=name, created_at=created_at, source="test", call_time=call_time,
+                messages=CHAT, chat_done=done, outcome=outcome, qualified=qualified if scored else None,
                 score=score(points) if points is not None else None, brief=BRIEF if points is not None else None)
 
 
@@ -35,9 +38,17 @@ LEADS = [
 
 def test_funnel_counts_each_level():
     stages = metrics.funnel(LEADS, clicks=20)
-    assert [stage.count for stage in stages] == [20, 6, 5, 5, 2, 1]
-    assert [stage.out_of for stage in stages] == [20, 20, 6, 5, 3, 2]  # showed is out of the 3 calls with a result
+    assert [stage.name for stage in stages] == ["Clicked the link"] + JOURNEY[1:]
+    assert [stage.count for stage in stages] == [20, 6, 5, 5, 5, 2, 1]
+    assert [stage.out_of for stage in stages] == [20, 20, 6, 5, 5, 3, 2]  # showed is out of the 3 calls with a result
     assert stages[1].rate == 0.3
+
+
+def test_funnel_qualified_level_leaves_out_leads_who_did_not_pass_the_gate():
+    turned_away = lead("turned-away", qualified=False)
+    old_record = lead("old-record", "2026-11-20 10:00", qualified=False)  # booked before the gate existed
+    stages = metrics.funnel(LEADS + [turned_away, old_record], clicks=20)
+    assert [stage.count for stage in stages][2:5] == [7, 5, 5]  # finished, qualified, booked
 
 
 def test_funnel_never_shows_fewer_clicks_than_chats():
@@ -45,7 +56,7 @@ def test_funnel_never_shows_fewer_clicks_than_chats():
 
 
 def test_biggest_leak_is_the_level_with_the_lowest_rate():
-    assert metrics.biggest_leak(metrics.funnel(LEADS, clicks=20)).name == "Started the chat"
+    assert metrics.biggest_leak(metrics.funnel(LEADS, clicks=20)).name == "Chatted"
     assert metrics.biggest_leak(metrics.funnel([], clicks=0)) is None
 
 
@@ -57,6 +68,7 @@ def test_show_rate_and_close_rate():
 
 def test_rates_by_band():
     rows = {row["band"]: row for row in metrics.rates_by_band(LEADS)}
+    assert rows["Strong lead (80+)"]["leads"] == 3  # closed-strong, today, next-week
     assert rows["Strong lead (80+)"]["calls_held"] == 1 and rows["Strong lead (80+)"]["close_rate"] == 1
     assert rows["Low priority (under 40)"]["show_rate"] == 0
     assert rows["Not enough information"]["leads"] == 0
@@ -76,7 +88,8 @@ def test_needs_attention_flags_missing_outcomes_and_thin_chats():
     extra = [overdue, thin, unscored, not_booked]
     reasons = {l.name: reason for l, reason in metrics.needs_attention(LEADS + extra, TODAY)}
     assert set(reasons) == {"overdue", "thin", "unscored", "not-booked"}
-    assert metrics.funnel(LEADS + extra, clicks=30)[3].count == 8  # booked: not-booked is left out
+    # booked: not-booked has no call, and unscored never passed the gate, so both are left out
+    assert metrics.funnel(LEADS + extra, clicks=30)[4].count == 7
     assert "Record" in reasons["overdue"] and "too little" in reasons["thin"]
 
 
@@ -91,6 +104,7 @@ def test_weekly_groups_leads_and_clicks_by_the_week_they_arrived():
     assert [row["clicks"] for row in rows] == [0, 3, 2]
     assert [row["started"] for row in rows] == [0, 1, 1]
     assert rows[1]["closed"] == 1 and rows[2]["closed"] == 0
+    assert [row["qualified"] for row in rows] == [0, 1, 1]
 
 
 def test_closer_numbers():
@@ -98,3 +112,84 @@ def test_closer_numbers():
     assert numbers["calls_today"] == 1
     assert numbers["calls_next_7_days"] == 1
     assert numbers["average_upcoming_score"] == 80
+
+
+# ---------- Periods, headline numbers, the journey track and the owner's to-do list ----------
+
+OFFER = Offer(business_name="Maya Coaching", closer_name="Jordan", offer_name="Test Program",
+              included=["Weekly call"], price="$3,000", length="90 days", price_amount=3000)
+# TODAY is Tuesday 17 November. "This week" is 11-17 November; the period before it is 4-10 November.
+THIS_WEEK = [
+    lead("won", "2026-11-14 10:00", "closed", created_at="2026-11-12 09:00"),
+    lead("turned-away", qualified=False, created_at="2026-11-13 09:00"),
+    lead("walked-off", done=False, points=None, created_at="2026-11-16 09:00"),
+]
+WEEK_BEFORE = [
+    lead("lost", "2026-11-09 10:00", "not_closed", created_at="2026-11-05 09:00"),
+    lead("booked-earlier", "2026-11-10 14:00", "no_show", created_at="2026-11-04 09:00"),
+]
+OLDER = [lead("ancient", "2026-10-01 10:00", "closed", created_at="2026-09-28 09:00")]
+ALL = THIS_WEEK + WEEK_BEFORE + OLDER
+
+
+def test_periods_and_the_previous_window():
+    assert metrics.PERIODS == {"This week": 7, "Last 4 weeks": 28, "All time": None}
+    assert [l.name for l in metrics.in_period(ALL, TODAY, "This week")] == ["won", "turned-away", "walked-off"]
+    assert [l.name for l in metrics.in_previous_period(ALL, TODAY, "This week")] == ["lost", "booked-earlier"]
+    assert len(metrics.in_period(ALL, TODAY, "Last 4 weeks")) == 5
+    assert len(metrics.in_period(ALL, TODAY, "All time")) == 6
+    assert metrics.in_previous_period(ALL, TODAY, "All time") is None
+
+
+def test_kpis_for_a_period_with_change_and_history():
+    tiles = {kpi.label: kpi for kpi in metrics.kpis(ALL, [], TODAY, "This week", OFFER)}
+    assert list(tiles) == ["Chat finish rate", "Qualified rate", "Show rate", "Close rate", "Revenue closed"]
+    finish = tiles["Chat finish rate"]
+    assert finish.kind == "rate" and finish.value == 2 / 3 and finish.previous == 1
+    assert round(finish.change, 6) == round(-1 / 3, 6)
+    assert tiles["Qualified rate"].value == 1 / 2 and tiles["Qualified rate"].previous == 1
+    assert tiles["Show rate"].value == 1 and tiles["Show rate"].previous == 1 / 2
+    assert tiles["Close rate"].value == 1 and tiles["Close rate"].previous == 0
+    revenue = tiles["Revenue closed"]
+    assert revenue.kind == "money" and revenue.value == 3000 and revenue.previous == 0
+    assert all(len(kpi.history) == metrics.HISTORY_WEEKS for kpi in tiles.values())
+    all_time = metrics.kpis(ALL, [], TODAY, "All time", OFFER)
+    assert all(kpi.previous is None and kpi.change is None for kpi in all_time)
+    assert all_time[4].value == 6000
+
+
+def test_hero_counts_qualified_calls_booked():
+    hero = metrics.hero(ALL, TODAY, "This week")
+    assert hero.kind == "count" and hero.value == 1 and hero.previous == 2
+    assert hero.history == [0.0, 2.0, 1.0, 0.0]  # calendar weeks starting 26 Oct, 2 Nov, 9 Nov, 16 Nov
+    assert metrics.hero(ALL, TODAY, "All time").value == 4
+
+
+def test_journey_stage_counts_the_stages_reached_in_order():
+    never_typed = Lead(token="n", name="n", created_at="2026-11-10 09:00", source="test", call_time="",
+                       messages=CHAT[:1])
+    assert metrics.journey_stage(never_typed) == 1
+    assert metrics.journey_stage(lead("walked-off", done=False, points=None)) == 2
+    assert metrics.journey_stage(lead("turned-away", qualified=False)) == 3
+    assert metrics.journey_stage(lead("old-record", "2026-11-20 10:00", qualified=False)) == 3
+    assert metrics.journey_stage(lead("qualified")) == 4
+    assert metrics.journey_stage(lead("booked", "2026-11-20 10:00")) == 5
+    assert metrics.journey_stage(lead("no-show", "2026-11-12 10:00", "no_show")) == 5
+    assert metrics.journey_stage(lead("lost", "2026-11-12 10:00", "not_closed")) == 6
+    assert metrics.journey_stage(lead("won", "2026-11-12 10:00", "closed")) == len(JOURNEY)
+
+
+def test_owner_attention():
+    now = datetime(2026, 11, 17, 12, 0)
+    leads = [
+        lead("left-yesterday", done=False, points=None, created_at="2026-11-16 18:00"),
+        lead("left-long-ago", done=False, points=None, created_at="2026-11-10 09:00"),
+        lead("still-typing", done=False, points=None, created_at="2026-11-17 11:50"),
+        lead("no-result", "2026-11-16 10:00"),
+        lead("later-today", "2026-11-17 15:30"),
+        lead("no-brief", qualified=False),
+    ]
+    leads[-1].brief = None
+    reasons = {l.name: reason for l, reason in metrics.owner_attention(leads, now)}
+    assert set(reasons) == {"left-yesterday", "no-result", "no-brief"}
+    assert "before finishing" in reasons["left-yesterday"] and "no result" in reasons["no-result"]

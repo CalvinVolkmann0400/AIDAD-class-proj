@@ -9,15 +9,21 @@ import json
 import re
 
 import llm
-from models import DIMENSIONS, Brief, ChatTurn, DimensionScore, Message, Offer, ScoreResult
+from models import DIMENSIONS, SIGNALS, Brief, ChatTurn, DimensionScore, Message, Offer, ScoreResult
 
-MIN_QUESTIONS = 5
-MAX_QUESTIONS = 7
+MAX_QUESTIONS = 8  # after this many AI questions (the opening one counts) the next message is the goodbye
+MAX_SUGGESTIONS = 3  # at most this many suggested replies under each AI message
 MIN_LEAD_WORDS = 25  # fewer words than this from the lead = not enough to score
+# The goodbye the code uses when it ends the chat itself because the AI kept asking questions.
+FINAL_REPLY = "Thank you, that is everything I wanted to ask. Thanks for taking the time to chat."
+# Tappable answers for the opening question, which is written in code rather than by the AI.
+OPENING_SUGGESTIONS = ["Something changed recently and it can't wait",
+                       "I've been meaning to sort this out", "Just curious for now"]
 
 GUARDRAILS = """Rules you must always follow:
 - Never ask about income, salary, savings, debt, credit or whether the lead can afford it.
-  Talk about money only as "have you invested in solving this before" or "what would make this worth it".
+  Ask about money only in these ways: whether they have set a budget aside for solving this problem,
+  whether they have paid to solve it before, or what result would make it worth paying for.
 - Never ask about or use age, gender, race, religion, health, disability, family status or nationality.
 - Use only what is written in the conversation and in the offer. Never invent facts or prices.
 - Never promise or guarantee results. Do not say or hint that the program or the closer will help,
@@ -32,8 +38,8 @@ def opening_message(offer: Offer, lead_name: str) -> Message:
         role="ai",
         text=(
             f"Hi {first_name}! I'm an AI assistant working with {offer.closer_name} at {offer.business_name}. "
-            f"I'm not a person. I'll ask a few short questions so {offer.closer_name} can prepare for your call, "
-            "and you can ask me anything about the program. To start: what made you book a call now?"
+            f"I'm not a person. I'll ask a few short questions about what you're looking for, "
+            "and you can ask me anything about the program. To start: what made you look into this now?"
         ),
     )
 
@@ -43,44 +49,89 @@ def transcript(messages: list[Message]) -> str:
     return "\n".join(f"{m.role.upper()}: {' '.join(m.text.split())}" for m in messages)
 
 
+def _plain_name(name: str) -> str:
+    """A name with case, spaces, dashes and underscores evened out ("Decision_Making" -> "decision making")."""
+    return re.sub(r"[\s_-]+", " ", name).strip().lower()
+
+
 # ---------- Task 1: the chat ----------
 
 def next_chat_turn(offer: Offer, messages: list[Message], client=None) -> ChatTurn:
-    """Ask the AI for its next chat message, given everything said so far."""
+    """Ask the AI for its next chat message, given everything said so far.
+
+    Besides the reply, the AI suggests a few answers the lead can tap and reports which of the
+    five signals the conversation has covered. The code then tidies both and enforces the
+    question limit.
+    """
     asked = sum(1 for m in messages if m.role == "ai")
     must_finish = asked >= MAX_QUESTIONS
     if must_finish:
-        progress = "You have asked all your questions. This message must be the goodbye: set done to true."
-    elif asked >= MIN_QUESTIONS:
-        progress = f"You have asked {asked} questions. Finish now unless one important thing is still missing."
+        progress = "You have asked all your questions. This message must be the final one: set done to true."
     else:
-        progress = f"You have asked {asked} questions so far. Ask {MIN_QUESTIONS} to {MAX_QUESTIONS} in total."
+        progress = f"You have asked {asked} of at most {MAX_QUESTIONS} questions."
 
     system = f"""You are an AI assistant for {offer.business_name}. You are chatting by text with a lead
-before their sales call with {offer.closer_name} (the closer). Never claim to be human.
+who is interested in {offer.offer_name}. You work with {offer.closer_name} (the closer). Never claim to be human.
 
-Your goal is to learn what {offer.closer_name} needs to prepare: the problem the lead wants solved and
-why now, what they have already tried, who else is part of the decision, what result would make this
-worth it, and how ready they are to start.
+Your goal is to learn five things about the lead, called signals:
+- financial readiness: how prepared they are to invest in solving this (ask only in the ways the money
+  rule below allows)
+- decision-making ability: whether they can make this decision themselves, or who else is part of it
+- intent: what problem they want solved and how serious they are about solving it
+- timing: when they would want to start
+- urgency: why they want to act now
 
 How to chat:
-- Read the whole conversation first. Choose the next question yourself, based on what is still missing.
-- Never ask for something the lead has already told you. Briefly react to what they just said.
-- One short question per message, at most three sentences in total.
-- If the lead asks a question, answer it using ONLY the offer below. Give a price only if it is in the offer.
-  If the offer does not answer it, say that {offer.closer_name} will cover it on the call.
+- Read the whole conversation first, then ask about a signal that is still unknown. A signal is known
+  once the lead's own words answer it, even partly or in passing.
+- In every message before the final one, briefly react to what the lead just said, then ask one short
+  question. At most three sentences in total.
+- If the lead asks a question, answer it using ONLY the offer below. If the offer does not answer it,
+  say you do not have that detail.
+- suggested_replies: with every question, give two or three short answers the lead could tap, written in
+  the lead's own voice, eight words at most each. They must differ in what they say, from a keen answer
+  to a hesitant one, so every kind of lead can find one close to their own.
+- signals_known: list every signal the conversation has covered so far, including those covered in
+  earlier messages, using exactly the five names above.
 - {progress}
-- When you finish, set done to true and reply with a short thank-you saying {offer.closer_name}
-  will read a summary before the call.
+- Set done to true only when all five signals are known, or when told this must be the final message.
+  The final message is only a short thank-you for the lead's time. It must not mention a call, a booking,
+  next steps, or whether the program suits them.
 
 {GUARDRAILS}
 
 THE OFFER:
 {offer.model_dump_json(indent=2)}"""
     turn = llm.ask_ai(system, "THE CONVERSATION SO FAR:\n" + transcript(messages), ChatTurn, client)
-    if must_finish:
-        turn.done = True  # the code enforces the limit even if the AI forgets
+    turn.signals_known = valid_signals(turn.signals_known)
+    turn.suggested_replies = tidy_suggestions(turn.suggested_replies)
+    if must_finish and not turn.done:
+        # The AI ignored the limit, so its reply is probably another question: end with our own goodbye.
+        turn.reply, turn.done = FINAL_REPLY, True
+    if turn.done:
+        turn.suggested_replies = []  # nothing to answer after the goodbye
     return turn
+
+
+def valid_signals(names: list[str]) -> list[str]:
+    """Keep only real signal names, in our own spelling and order, each once."""
+    found = {_plain_name(name) for name in names}
+    return [signal for signal in SIGNALS if _plain_name(signal) in found]
+
+
+def tidy_suggestions(options: list[str]) -> list[str]:
+    """Drop empty and repeated suggestions, and keep at most MAX_SUGGESTIONS."""
+    tidy: list[str] = []
+    for option in options:
+        option = " ".join(option.split())
+        if option and option.lower() not in [t.lower() for t in tidy]:
+            tidy.append(option)
+    return tidy[:MAX_SUGGESTIONS]
+
+
+def chat_progress(signals_known: list[str]) -> float:
+    """How far along the chat is, from 0 to 1: the share of the five signals already known."""
+    return len(valid_signals(signals_known)) / len(SIGNALS)
 
 
 # ---------- Task 2: the score ----------
@@ -91,13 +142,13 @@ def score_conversation(offer: Offer, messages: list[Message], client=None) -> Sc
 prepare. Score each dimension from 0 (no sign of it) to 5 (very strong), using ONLY what the LEAD wrote.
 
 The six dimensions, in this order and with exactly these names:
-- pain: how serious and specific the lead's problem is
+- financial readiness: how prepared they are to invest in solving this, judged only from what they said
+  about a budget set aside, money spent on the problem before, or what result would make it worth paying for
+- decision-making ability: whether they can make this decision themselves
+- intent: how clear and serious they are about solving the problem
+- timing: how soon and how concretely they would start
 - urgency: how strong their reason is to act now
-- decision authority: whether they can make this decision themselves
 - fit with the offer: how well the offer below matches what they need
-- investment readiness: whether they have invested in solving this before, or said what would make it
-  worth it. Do not guess at income or wealth.
-- commitment: how willing they are to do the work and to start
 
 For each dimension give a one-sentence reason and a quote. The quote must be copied character for
 character from ONE lead message: no rewording, no "...", no added words. Keep it short: the one
@@ -120,14 +171,14 @@ THE OFFER:
 def tidy_dimensions(found: list[DimensionScore]) -> list[DimensionScore]:
     """Put the six dimensions in our fixed order; any the AI left out gets an honest 0.
 
-    The AI sometimes writes a name slightly differently ("decision_authority" for
-    "decision authority"), so names are compared with spaces, dashes and underscores evened out.
+    The AI sometimes writes a name slightly differently ("decision_making_ability" for
+    "decision-making ability"), so names are compared with spaces, dashes and underscores evened out.
     """
-    by_name = {re.sub(r"[\s_-]+", " ", d.name).strip().lower(): d for d in found}
+    by_name = {_plain_name(d.name): d for d in found}
     tidy = []
     for name in DIMENSIONS:
         missing = DimensionScore(name=name, score=0, reason="The AI did not score this dimension.", quote="")
-        dimension = by_name.get(name) or missing
+        dimension = by_name.get(_plain_name(name)) or missing
         dimension.name = name  # always store our own spelling
         tidy.append(dimension)
     return tidy
@@ -164,6 +215,15 @@ def total_score(result: ScoreResult) -> int:
     """Turn six scores of 0-5 (30 points at most) into one number from 0 to 100."""
     points = sum(d.score for d in result.dimensions)
     return round(points / (5 * len(DIMENSIONS)) * 100)
+
+
+def qualifies(score: ScoreResult, threshold: int) -> bool:
+    """The gate: may this lead book a call? Plain code, never the AI.
+
+    A lead qualifies when they said enough to be scored and their total reaches the threshold
+    (the qualify_threshold setting, 60 unless the owner changes it).
+    """
+    return score.enough_information and total_score(score) >= threshold
 
 
 def band(result: ScoreResult) -> str:

@@ -22,7 +22,13 @@ DB_FILE = FOLDER / "sunsettr.db"
 CALL_SLOTS = ["10:00", "11:30", "14:00", "15:30"]  # the closer's daily call times
 CALL_TIMEZONE = "Eastern Time"  # the closer's time zone; every call time is shown in it
 COLUMNS = ("token, name, created_at, source, call_time, messages_json, chat_done,"
-           " score_json, brief_json, outcome, is_sample")
+           " score_json, brief_json, outcome, is_sample, email, signals_json, qualified, booking_ref")
+# Columns added after the first version of the app. Older database files get them added on first open.
+ADDED_COLUMNS = {
+    "clicks": ["visit TEXT"],
+    "leads": ["email TEXT", "signals_json TEXT", "qualified INTEGER", "booking_ref TEXT"],
+}
+QUALIFY_THRESHOLD_DEFAULT = "60"  # the total score (0-100) a lead needs to be offered a call
 
 
 # ---------- The offer file ----------
@@ -55,34 +61,73 @@ def _connect(db_file: Path) -> sqlite3.Connection:
                id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT, is_sample INTEGER, visit TEXT);
            CREATE TABLE IF NOT EXISTS notes (name TEXT PRIMARY KEY, value TEXT);"""
     )
-    # Databases made by an earlier version have no "visit" column yet: add it.
-    if "visit" not in [column[1] for column in connection.execute("PRAGMA table_info(clicks)")]:
-        try:
-            connection.execute("ALTER TABLE clicks ADD COLUMN visit TEXT")
-        except sqlite3.OperationalError:
-            pass  # another browser tab added the column a moment earlier
+    # Databases made by an earlier version lack the newer columns: add any that are missing.
+    for table, columns in ADDED_COLUMNS.items():
+        existing = [column[1] for column in connection.execute(f"PRAGMA table_info({table})")]
+        for column in columns:
+            if column.split()[0] not in existing:
+                try:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+                except sqlite3.OperationalError:
+                    pass  # another browser tab added the column a moment earlier
     return connection
 
 
-def save_lead(lead: Lead, db_file: Path = DB_FILE) -> Lead:
-    """Save a lead. A lead with no id is added as a new row; otherwise its row is updated."""
+def _write_lead(connection: sqlite3.Connection, lead: Lead) -> None:
+    """Insert or update one lead's row, inside a change the caller commits."""
     values = (
         lead.token, lead.name, lead.created_at, lead.source, lead.call_time,
         json.dumps([m.model_dump() for m in lead.messages]), int(lead.chat_done),
         lead.score.model_dump_json() if lead.score else None,
         lead.brief.model_dump_json() if lead.brief else None,
         lead.outcome, int(lead.is_sample),
+        lead.email, json.dumps(lead.signals_known),
+        None if lead.qualified is None else int(lead.qualified),  # NULL = not scored yet
+        lead.booking_ref,
     )
+    if lead.id is None:
+        marks = ", ".join("?" * len(values))  # the ? marks keep data separate from the SQL
+        lead.id = connection.execute(f"INSERT INTO leads ({COLUMNS}) VALUES ({marks})", values).lastrowid
+    else:
+        settings = ", ".join(f"{column.strip()}=?" for column in COLUMNS.split(","))
+        connection.execute(f"UPDATE leads SET {settings} WHERE id=?", values + (lead.id,))
+
+
+def save_lead(lead: Lead, db_file: Path = DB_FILE) -> Lead:
+    """Save a lead. A lead with no id is added as a new row; otherwise its row is updated."""
     connection = _connect(db_file)
     with connection:  # "with" commits the change, or undoes it if something fails
-        if lead.id is None:
-            marks = ", ".join("?" * len(values))  # the ? marks keep data separate from the SQL
-            lead.id = connection.execute(f"INSERT INTO leads ({COLUMNS}) VALUES ({marks})", values).lastrowid
-        else:
-            settings = ", ".join(f"{column.strip()}=?" for column in COLUMNS.split(","))
-            connection.execute(f"UPDATE leads SET {settings} WHERE id=?", values + (lead.id,))
+        _write_lead(connection, lead)
     connection.close()
     return lead
+
+
+def book_call_time(lead: Lead, call_time: str, booking_ref: str, db_file: Path = DB_FILE) -> bool:
+    """Give the lead this call time, but only if nobody else holds it. Returns False if it is taken.
+
+    The check and the save happen inside one locked change ("BEGIN IMMEDIATE"), so two leads
+    confirming the same time at the same moment cannot both get it: the second one waits, then
+    sees the time is taken.
+    """
+    connection = _connect(db_file)
+    connection.isolation_level = None  # we start and finish the change ourselves
+    try:
+        connection.execute("BEGIN IMMEDIATE")  # locks the database for writing until COMMIT
+        taken = connection.execute("SELECT 1 FROM leads WHERE call_time=? AND token<>?",
+                                   (call_time, lead.token)).fetchone()
+        if taken:
+            connection.execute("ROLLBACK")
+            return False
+        lead.call_time, lead.booking_ref = call_time, booking_ref
+        _write_lead(connection, lead)
+        connection.execute("COMMIT")
+        return True
+    except Exception:
+        if connection.in_transaction:
+            connection.execute("ROLLBACK")
+        raise
+    finally:
+        connection.close()
 
 
 def _to_lead(row) -> Lead:
@@ -94,6 +139,8 @@ def _to_lead(row) -> Lead:
             "score": json.loads(row[8]) if row[8] else None,
             "brief": json.loads(row[9]) if row[9] else None,
             "outcome": row[10], "is_sample": bool(row[11]),
+            "email": row[12] or "", "signals_known": json.loads(row[13]) if row[13] else [],
+            "qualified": None if row[14] is None else bool(row[14]), "booking_ref": row[15] or "",
         }
     )
 
@@ -172,6 +219,11 @@ def get_setting(name: str, default: str, db_file: Path = DB_FILE) -> str:
     return row[0] if row else default
 
 
+def qualify_threshold(db_file: Path = DB_FILE) -> int:
+    """The total score a lead needs to book a call (the qualify_threshold setting)."""
+    return int(get_setting("qualify_threshold", QUALIFY_THRESHOLD_DEFAULT, db_file))
+
+
 def set_setting(name: str, value: str, db_file: Path = DB_FILE) -> None:
     connection = _connect(db_file)
     with connection:
@@ -204,6 +256,8 @@ def ensure_sample_data(today: date, db_file: Path = DB_FILE, sample_file: Path =
                 messages=record["messages"], chat_done=record["chat_done"],
                 score=record["score"], brief=record["brief"],
                 outcome=record["outcome"], is_sample=True,
+                signals_known=record.get("signals_known", []), qualified=record.get("qualified"),
+                booking_ref=f"sim-sample-{number}" if has_call else "",
             ),
             db_file,
         )

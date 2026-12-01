@@ -1,6 +1,7 @@
 """Tests for saving and loading (uses a temporary folder, never the real database)."""
 
 import json
+import sqlite3
 from datetime import date
 
 import storage
@@ -38,6 +39,47 @@ def test_saving_again_updates_the_same_row(tmp_path):
     storage.save_lead(lead, db)
     assert len(storage.list_leads(db)) == 1
     assert storage.get_lead(lead.id, db) == lead
+
+
+def test_new_lead_fields_round_trip(tmp_path):
+    db = tmp_path / "test.db"
+    lead = storage.save_lead(make_lead(email="sam@example.com", signals_known=["urgency", "intent"],
+                                       qualified=False, booking_ref="sim-1234"), db)
+    assert storage.get_lead(lead.id, db) == lead
+    lead.qualified = None  # not scored yet is kept apart from "not qualified"
+    storage.save_lead(lead, db)
+    assert storage.get_lead(lead.id, db).qualified is None
+
+
+def test_an_older_database_gets_the_new_columns(tmp_path):
+    db = tmp_path / "old.db"
+    connection = sqlite3.connect(db)
+    connection.executescript(
+        """CREATE TABLE leads (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, name TEXT, created_at TEXT,
+               source TEXT, call_time TEXT, messages_json TEXT, chat_done INTEGER,
+               score_json TEXT, brief_json TEXT, outcome TEXT, is_sample INTEGER);
+           INSERT INTO leads (token, name, created_at, source, call_time, messages_json, chat_done, outcome, is_sample)
+               VALUES ('old', 'Old Lead', '2026-11-01 09:00', 'test', '', '[]', 0, 'pending', 0);"""
+    )
+    connection.close()
+    old = storage.get_lead_by_token("old", db)
+    assert old.email == "" and old.signals_known == [] and old.qualified is None and old.booking_ref == ""
+
+
+def test_book_call_time_refuses_a_time_someone_else_holds(tmp_path):
+    db = tmp_path / "test.db"
+    first, second = storage.save_lead(make_lead("one"), db), storage.save_lead(make_lead("two"), db)
+    assert storage.book_call_time(first, "2026-11-18 10:00", "sim-a", db)
+    assert not storage.book_call_time(second, "2026-11-18 10:00", "sim-b", db)
+    assert second.call_time == "" and storage.get_lead(second.id, db).call_time == ""
+    assert storage.get_lead(first.id, db).booking_ref == "sim-a"
+
+
+def test_qualify_threshold_defaults_to_60_and_can_be_changed(tmp_path):
+    db = tmp_path / "test.db"
+    assert storage.qualify_threshold(db) == 60
+    storage.set_setting("qualify_threshold", "70", db)
+    assert storage.qualify_threshold(db) == 70
 
 
 def test_missing_lead_returns_none(tmp_path):
