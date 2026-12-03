@@ -34,14 +34,15 @@ assert sorted(SIGNAL_ORDER) == sorted(SIGNALS)
 # The question after each lead answer, with the replies the lead can tap.
 SCRIPTED_QUESTIONS = [
     ("Thanks for sharing that. What result would you most want from this?",
-     ["Steady clients every month, without the chasing", "A clear plan for finding new clients",
-      "Not sure yet"]),
+     ["Two or three new clients every month", "A full calendar booked three months ahead",
+      "Not sure yet, just looking around"]),
     ("Got it. Have you paid for anything to solve this before, or set a budget aside for it?",
-     ["Yes, I paid for a course last year", "I've set a budget aside for this", "Not really, no"]),
+     ["Yes, I paid for a course last year", "I've set a budget aside for this", "Not really, no budget yet"]),
     ("Thanks. Is anyone else part of this decision, or is it up to you?",
-     ["It's my decision, I run the business alone", "I'd talk it through with my partner", "Don't know"]),
+     ["Just me, I run the business alone", "My business partner and I decide together",
+      "Maybe, I'd have to ask around"]),
     ("And how soon would you want to get started?",
-     ["Within the next two weeks if possible", "Sometime next month, after a busy patch", "Maybe next year"]),
+     ["Within the next two weeks", "In one to three months", "Maybe next year, no plans before"]),
 ]
 GOODBYE = "Thank you, that is everything I need. Thanks for taking the time to chat."
 UNSURE_WORDS = ["not sure", "don't know", "dont know", "no idea", "maybe", "not really", "no plans",

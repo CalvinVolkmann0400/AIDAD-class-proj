@@ -37,3 +37,8 @@ The full list is in [contract.md](contract.md). The parts that are yours to fill
 
 8. **Nothing in code stops the AI ending the chat early.** The prompt asks for all five signals before `done`, and code forces the end at 8 questions (`engine.MAX_QUESTIONS`, with `engine.FINAL_REPLY`). If the AI sets `done` with signals still missing, the chat ends anyway. Part of your ending logic: decide whether code should refuse an early `done`, or whether the score's "not enough information" covers it.
 9. **Sample data follows the new gate.** Only qualified sample leads have booked calls. If you change the threshold or the scoring, the sample leads' `qualified` values in `sample_data.json` were computed at 60.
+
+## Found while testing the answer choices (2026-12-03)
+
+10. **The AI's goodbye can still promise a next step.** In a real test chat the final message said "Jordan will be in touch with you soon", although the prompt says the goodbye must not mention a call or next steps, and the lead had not been scored yet. Part of your ending logic: either check the final message in code (like `engine.FINAL_REPLY`), or always use the fixed goodbye.
+11. **The AI does not always give three answer choices.** Asked for exactly three, it sometimes returns two, both "ready" answers (seen on the budget question). The screen copes, because the "Other" box is always there.

@@ -125,13 +125,16 @@ BRAND_CSS = f"""<style>
   [class*="st-key-bubble_lead_"] {{ background: {INK}; border-bottom-right-radius: 6px; margin-left: auto; }}
   [class*="st-key-bubble_lead_"] * {{ color: {CREAM} !important; }}
 
-  /* ---- Answer choices: one tappable answer per row under the AI's question, then the "Other" box ---- */
+  /* ---- Answer choices: compact rows at the bottom of the phone, then the "Other" box ---- */
+  [class*="st-key-answers_"], [class*="st-key-replies_"] {{ gap: 5px; }}
   [class*="st-key-replies_"] button {{ border: 1px solid {RULE}; background: {SCREEN}; min-height: 0;
-                                       padding: 9px 14px; justify-content: flex-start; text-align: left; }}
+                                       padding: 5px 12px; justify-content: flex-start; text-align: left; }}
   [class*="st-key-replies_"] button > div {{ justify-content: flex-start; }}
-  [class*="st-key-replies_"] button p {{ font-size: 0.9375rem; text-align: left; }}
+  [class*="st-key-replies_"] button p {{ font-size: 0.875rem; line-height: 1.35; text-align: left; }}
   [class*="st-key-replies_"] button:hover {{ background: {PINK_TINT}; border-color: {INK}; color: {INK}; }}
-  [class*="st-key-other_"] label p {{ font-size: 0.8125rem; font-weight: 600; }}
+  [class*="st-key-other_"] [data-testid="stForm"] {{ padding: 0; }}
+  [class*="st-key-other_"] input {{ padding-top: 6px; padding-bottom: 6px; font-size: 0.875rem; }}
+  [class*="st-key-other_"] button {{ min-height: 0; padding: 5px 12px; }}
 
   /* ---- The generic social post inside the phone ---- */
   .st-key-post_card {{ border: 1px solid {RULE}; border-radius: 14px; padding: 12px; background: {SCREEN}; gap: 10px; }}
@@ -212,6 +215,10 @@ PHONE_CSS = """<style>
   .st-key-KEY input, .st-key-KEY textarea, .st-key-KEY [data-baseweb="input"],
   .st-key-KEY [data-baseweb="textarea"], .st-key-KEY [data-testid="stChatInput"] > div { border-radius: 12px; }
   .st-key-KEY [data-testid="stButton"] button { border-radius: 12px; }
+  /* The screen fills the phone above the footer, and the answer choices sit at its bottom. */
+  .st-key-KEY > :has(.st-key-KEY_screen), .st-key-KEY_screen { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .st-key-KEY_screen > :has([class*="st-key-answers_"]),
+  .st-key-KEY_screen > [class*="st-key-answers_"] { margin-top: auto; }
   @media (max-width: 480px) {
     .st-key-KEY { border-width: 6px; border-radius: 30px; padding: 32px 10px 14px; min-height: 0;
                   margin-top: 0; box-shadow: none; }
@@ -807,29 +814,40 @@ def progress_bar(fraction: float) -> None:
             f'<span class="lp-label">{words}</span></div>')
 
 
-def answer_choices(options: list[str], key: str) -> str | None:
+def _give_answer(answer_key: str, text: str) -> None:
+    if text and text.strip():
+        st.session_state[answer_key] = text.strip()
+
+
+def _give_typed_answer(answer_key: str, box_key: str) -> None:
+    _give_answer(answer_key, st.session_state.get(box_key, ""))
+
+
+def answer_choices(options: list[str], key: str, answer_key: str) -> None:
     """The lead's answer to the AI's latest question, multiple-choice style.
 
     Shows up to three answers to tap, one under the other, and always an "Other" box underneath
-    where the lead can type their own answer instead. Returns the answer given, or None.
+    where the lead can type their own answer instead.
+
+    Tapping a choice or pressing Send runs a small function (a "callback") before the page is drawn
+    again. It puts the answer in st.session_state[answer_key], so the page can save it and hide the
+    choices straight away, instead of leaving them on screen while the AI writes its reply.
     """
     options = [option for option in options if option and option.strip()][:3]
-    chosen = None
-    if options:
-        with st.container(key=f"replies_{key}", gap="small"):
-            for number, option in enumerate(options):
-                # "$" would start a maths formula in Streamlit's text, so it is escaped.
-                if st.button(option.replace("$", "\\$"), key=f"reply_{key}_{number}", width="stretch"):
-                    chosen = option
-    # A form sends its box only when the button is pressed (or Enter), and then empties it.
-    with st.form(f"other_{key}", border=False, clear_on_submit=True):
-        with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-            typed = st.text_input("Other" if options else "Your answer", key=f"other_text_{key}",
-                                  placeholder="Type your own answer", max_chars=500)
-            sent = st.form_submit_button("Send", key=f"other_send_{key}", icon=":material/send:")
-    if sent and typed.strip():
-        chosen = typed.strip()
-    return chosen
+    with st.container(key=f"answers_{key}", gap="small"):
+        if options:
+            with st.container(key=f"replies_{key}", gap="small"):
+                for number, option in enumerate(options):
+                    # "$" would start a maths formula in Streamlit's text, so it is escaped.
+                    st.button(option.replace("$", "\\$"), key=f"reply_{key}_{number}", width="stretch",
+                              on_click=_give_answer, args=(answer_key, option))
+        # A form sends the box only when Send (or Enter) is pressed, not on every keystroke.
+        with st.container(key=f"other_{key}"), st.form(f"form_{key}", border=False):
+            with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+                st.text_input("Other", key=f"other_text_{key}", max_chars=500, label_visibility="collapsed",
+                              placeholder="Other: type your own answer" if options else "Type your answer")
+                st.form_submit_button("Send", key=f"other_send_{key}", icon=":material/send:",
+                                      on_click=_give_typed_answer, args=(answer_key, f"other_text_{key}"))
 
 
 _ICON = {

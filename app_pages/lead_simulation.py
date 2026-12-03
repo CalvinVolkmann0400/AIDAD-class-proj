@@ -41,7 +41,7 @@ DEFAULT_POST = (f"Want results from {offer.offer_name}? Tap below for a short ch
 def restart() -> None:
     """The presenter's "Restart simulation": a brand-new visitor, starting at the social post."""
     st.session_state.lead_token = "new"
-    for key in ("visit", "suggestions", "receipt", "slot_taken"):
+    for key in ("visit", "suggestions", "receipt", "slot_taken", "answer_given"):
         st.session_state.pop(key, None)
     st.query_params.from_dict({"lead": "new"})
 
@@ -114,20 +114,35 @@ def suggestions_for(lead: Lead) -> list[str]:
     return saved.get("options", []) if saved.get("at") == (lead.token, len(lead.messages)) else []
 
 
-def chat_step(lead: Lead) -> None:
-    conversation = st.container()  # drawn first, so the messages sit above the answer choices
-    answer = None
-    if lead.messages[-1].role == "ai":  # the AI asked something: offer the choices and the "Other" box
-        answer = ui.answer_choices(suggestions_for(lead), key=f"s{len(lead.messages)}")
-    if answer:
+def take_answer(lead: Lead) -> None:
+    """Save the answer the lead just tapped or typed (ui.answer_choices left it in session state)."""
+    answer = st.session_state.pop("answer_given", None)
+    if answer and lead.messages[-1].role == "ai":  # only one answer per question
         lead.messages.append(Message(role="lead", text=answer))
         storage.save_lead(lead)
         st.session_state.retry_chat = True  # tells the code below to ask the AI for a reply
 
+
+def phone_layout() -> tuple:
+    """The two parts of the phone screen during and after the chat: the conversation, then the bottom.
+
+    Every step draws the same two parts in the same order. While the AI works, Streamlit keeps
+    showing anything from the previous screen that has not been redrawn yet, so a changing layout
+    would leave old answer boxes and messages flickering on screen. The bottom is an st.empty()
+    slot: it is cleared the moment the page starts redrawing, so old answer choices never linger.
+    """
+    return st.container(), st.empty()
+
+
+def chat_step(lead: Lead) -> None:
+    take_answer(lead)  # first, so the answer is saved and its choices are gone before anything is drawn
+    conversation, bottom = phone_layout()
     with conversation:
         ui.progress_bar(engine.chat_progress(lead.signals_known))
         ui.show_chat(lead.messages)
-        if lead.messages[-1].role != "lead":
+        if lead.messages[-1].role == "ai":  # the AI asked something: offer the choices and the "Other" box
+            with bottom.container():
+                ui.answer_choices(suggestions_for(lead), key=f"s{len(lead.messages)}", answer_key="answer_given")
             return
         if st.session_state.pop("retry_chat", False):
             turn = ui.run_ai_step("AI is thinking…", lambda: engine.next_chat_turn(offer, lead.messages),
@@ -183,28 +198,38 @@ def ending_step(lead: Lead) -> None:
 
 def after_chat(lead: Lead) -> None:
     """The chat is over: run the gate, write the brief, then book or end politely."""
-    ui.show_chat(lead.messages)
-    if lead.score is None or lead.qualified is None:
-        if not ui.run_ai_step("Checking your answers…", lambda: finish(lead), "retry_finish"):
-            return
-    if lead.brief is None and not st.session_state.get(f"brief_tried_{lead.token}"):
-        st.session_state[f"brief_tried_{lead.token}"] = True
-        try:  # the closer's brief, for every lead; the lead never sees it
-            with st.spinner("Saving your answers…"):
-                lead.brief = engine.write_brief(offer, lead.messages, lead.score)
-                storage.save_lead(lead)
-        except llm.AIError:
-            pass  # the closer and the owner get a "Generate now" button instead
-    if lead.qualified and not lead.call_time:
-        booking_step(lead)
-    else:
-        ending_step(lead)
+    conversation, bottom = phone_layout()  # the same layout as the chat, so nothing jumps or lingers
+    with conversation:
+        ui.progress_bar(1.0)
+        ui.show_chat(lead.messages)
+    with bottom.container():
+        if lead.score is None or lead.qualified is None:
+            if not ui.run_ai_step("Checking your answers…", lambda: finish(lead), "retry_finish"):
+                return
+        if lead.brief is None and not st.session_state.get(f"brief_tried_{lead.token}"):
+            st.session_state[f"brief_tried_{lead.token}"] = True
+            try:  # the closer's brief, for every lead; the lead never sees it
+                with st.spinner("Saving your answers…"):
+                    lead.brief = engine.write_brief(offer, lead.messages, lead.score)
+                    storage.save_lead(lead)
+            except llm.AIError:
+                pass  # the closer and the owner get a "Generate now" button instead
+        if lead.qualified and not lead.call_time:
+            booking_step(lead)
+        else:
+            ending_step(lead)
 
 
 # ---------- The page ----------
 
 ui.practice_banner()
 with ui.phone_frame("phone"):
+    # The screen comes first and the footer under it, but the footer is drawn before the screen's
+    # content. Otherwise it would fade out every time the page waits for the AI.
+    screen = st.container(key="phone_screen")
+    st.caption("Powered by")
+    ui.wordmark()
+with screen:
     if lead is None and not st.query_params.get("v"):
         post_step()
     elif lead is None:
@@ -214,8 +239,6 @@ with ui.phone_frame("phone"):
         chat_step(lead)
     else:
         after_chat(lead)
-    st.caption("Powered by")
-    ui.wordmark()
 
 with st.container(horizontal=True, horizontal_alignment="center"):
     st.button("Restart simulation", key="restart_simulation", type="tertiary", icon=":material/restart_alt:",
