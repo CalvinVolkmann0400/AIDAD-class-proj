@@ -136,3 +136,30 @@ def test_sample_data_loads_and_resets_through_supabase(supabase):
     storage.save_lead(make_lead("real"))
     storage.reset_to_sample_data(TODAY)
     assert len(storage.list_leads()) == samples and storage.get_lead_by_token("real") is None
+
+
+# ----- Explaining a failed connection (no real connection is made in these tests) -----
+
+POOLER = "postgresql://postgres.abc:{password}@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+
+
+def test_the_shape_of_the_address_is_checked_before_connecting(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", POOLER.format(password="[YOUR-PASSWORD]"))
+    assert "square brackets" in storage.connection_problem()
+    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres:secret@db.abc.supabase.co:5432/postgres")
+    assert "not the Session pooler" in storage.connection_problem()
+    monkeypatch.setenv("DATABASE_URL", " " + POOLER.format(password="secret"))
+    assert "space" in storage.connection_problem()
+
+
+def test_the_databases_error_is_explained_without_showing_it(monkeypatch):
+    import psycopg
+
+    def refuse(address, **options):
+        raise psycopg.OperationalError('FATAL: password authentication failed for user "postgres.abc"')
+
+    monkeypatch.setattr(psycopg, "connect", refuse)
+    monkeypatch.setenv("DATABASE_URL", POOLER.format(password="topsecret"))
+    explanation = storage.connection_problem()
+    assert "password in the address is wrong" in explanation
+    assert "topsecret" not in explanation and "postgres.abc" not in explanation

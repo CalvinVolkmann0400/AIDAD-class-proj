@@ -50,10 +50,11 @@ except Exception as problem:
     if not storage.uses_supabase():
         raise  # a problem with the local file is a bug: show it in full
     # The permanent database could not be reached. Say so plainly instead of showing a wall of code.
-    # Only the kind of problem is shown, never its text, because the text can contain the address.
-    st.error("The app could not reach its database, so nothing can be loaded or saved right now. "
-             "Check that the Supabase project is running and that `DATABASE_URL` in the app's secrets "
-             f"is the Session pooler address with the right password. (Problem type: {type(problem).__name__})")
+    # Only a description of the problem is shown, never its text, because the text can contain the address.
+    st.error("The app could not reach its database, so nothing can be loaded or saved right now.\n\n"
+             f"**Likely cause:** {storage.connection_problem()}\n\n"
+             "The address is the `DATABASE_URL` line in the app's secrets. "
+             f"(Problem type: {type(problem).__name__})")
     st.stop()
 
 # ----- Each role gets its own list of pages. A page that is not in the list cannot be opened. -----

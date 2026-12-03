@@ -183,6 +183,60 @@ def _postgres_pool():
     return _pool
 
 
+# What the database's own error text means, in plain words. Checked from top to bottom.
+CONNECTION_CLUES = [
+    ("password authentication failed", "The password in the address is wrong. Reset the database password in "
+     "Supabase (Project Settings, Database) and put the new one in the address."),
+    ("tenant or user not found", "Supabase does not recognise the project named in the address, or the project is "
+     "paused. Open the project on supabase.com (click Restore if it is paused), then copy the Session pooler "
+     "string again from the Connect button."),
+    ("could not translate host name", "The host name in the address could not be found. This is usually a typo, "
+     "or a symbol such as @, # or / in the password. Use a password of letters and digits only."),
+    ("name or service not known", "The host name in the address could not be found. This is usually a typo, "
+     "or a symbol such as @, # or / in the password. Use a password of letters and digits only."),
+    ("network is unreachable", "The address is the Direct connection one, which this host cannot reach. "
+     "Use the Session pooler string from the Connect button instead."),
+    ("timeout", "The database did not answer. The project may be paused (open it on supabase.com and click "
+     "Restore), or the address is not the Session pooler one."),
+    ("ssl", "The secure connection failed. The address must end in exactly ?sslmode=require"),
+    ("invalid", "The address is not written correctly. Check that it ends in exactly ?sslmode=require and that "
+     "the password has letters and digits only."),
+    ("too many", "Supabase has no free connections right now. Wait a minute and reload the page."),
+]
+
+
+def connection_problem() -> str:
+    """Why Supabase cannot be reached, in plain words, for the error screen.
+
+    It looks at the shape of the address first, then tries one connection and reads the database's
+    own error. Only a description from the list above is returned, never the error text or the
+    address themselves, because those can contain the password.
+    """
+    address = os.environ.get("DATABASE_URL", "")
+    if address != address.strip() or " " in address:
+        return "The address contains a space. Remove any spaces inside the quotes."
+    if "[" in address or "]" in address:
+        return ("The address still contains square brackets. Replace [YOUR-PASSWORD], brackets included, "
+                "with the database password.")
+    if not address.startswith(("postgresql://", "postgres://")):
+        return "The address should start with postgresql:// (copy the whole Session pooler string)."
+    if "pooler.supabase.com" not in address:
+        return ("The address is not the Session pooler one. In Supabase click Connect, and copy the string "
+                "under Session pooler (its host contains the word pooler).")
+    try:
+        import psycopg  # imported here so a laptop and the tests never need it
+
+        psycopg.connect(address, connect_timeout=10).close()
+    except Exception as problem:
+        text = str(problem).lower()
+        for clue, meaning in CONNECTION_CLUES:
+            if clue in text:
+                return meaning
+        return (f"The database refused the connection for a reason this app does not recognise "
+                f"({type(problem).__name__}). The exact text is in the host's log (Manage app).")
+    return "The database answered this time. Reload the page."
+
+
 class _QuestionMarks:
     """Lets the SQL below be written once: SQLite marks a value's place with "?", Postgres with "%s"."""
 
