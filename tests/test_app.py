@@ -63,6 +63,13 @@ def start_chat(at, name: str, email: str = ""):
     return next(lead for lead in storage.list_leads() if lead.name == name)
 
 
+def type_other(at, answer: str):
+    """Type an answer into the "Other" box under the AI's question, and send it."""
+    box = next(field for field in at.text_input if (field.key or "").startswith("other_text_"))
+    box.set_value(answer)
+    next(button for button in at.button if (button.key or "").startswith("other_send_")).click().run()
+
+
 def has_text(at, words: str) -> bool:
     return any(words in element.value for element in at.markdown)
 
@@ -134,7 +141,8 @@ def test_a_qualified_lead_books_a_call_that_the_closer_sees(app):
     assert storage.count_clicks() == clicks_before + 1  # tapping the post's link counts one click
 
     for answer in STRONG_ANSWERS:
-        at.chat_input[0].set_value(answer).run()
+        assert any(key.startswith("reply_") for key in keys(at))  # the answer choices are offered...
+        type_other(at, answer)  # ...but the lead types their own answer in the "Other" box
         assert not at.exception
     lead = storage.get_lead(lead.id)
     assert lead.chat_done and lead.qualified is True
@@ -175,7 +183,7 @@ def test_a_lead_who_is_not_a_fit_gets_the_polite_ending_and_no_booking(app):
 def test_refreshing_resumes_the_same_lead(app):
     at = open_simulation(app)
     lead = start_chat(at, "Robin Park")
-    at.chat_input[0].set_value(STRONG_ANSWERS[0]).run()
+    type_other(at, STRONG_ANSWERS[0])
 
     again = AppTest.from_file("../app.py", default_timeout=30)  # a refresh is a brand-new session
     again.query_params["lead"] = lead.token

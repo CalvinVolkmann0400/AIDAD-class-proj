@@ -125,12 +125,13 @@ BRAND_CSS = f"""<style>
   [class*="st-key-bubble_lead_"] {{ background: {INK}; border-bottom-right-radius: 6px; margin-left: auto; }}
   [class*="st-key-bubble_lead_"] * {{ color: {CREAM} !important; }}
 
-  /* ---- Suggested replies: tappable chips under the AI's latest message ---- */
-  [class*="st-key-replies_"] {{ gap: 6px; }}
-  [class*="st-key-replies_"] button {{ border-radius: 999px; border: 1px solid {INK}; background: {SCREEN};
-                                       min-height: 0; padding: 5px 14px; }}
-  [class*="st-key-replies_"] button p {{ font-size: 0.875rem; }}
+  /* ---- Answer choices: one tappable answer per row under the AI's question, then the "Other" box ---- */
+  [class*="st-key-replies_"] button {{ border: 1px solid {RULE}; background: {SCREEN}; min-height: 0;
+                                       padding: 9px 14px; justify-content: flex-start; text-align: left; }}
+  [class*="st-key-replies_"] button > div {{ justify-content: flex-start; }}
+  [class*="st-key-replies_"] button p {{ font-size: 0.9375rem; text-align: left; }}
   [class*="st-key-replies_"] button:hover {{ background: {PINK_TINT}; border-color: {INK}; color: {INK}; }}
+  [class*="st-key-other_"] label p {{ font-size: 0.8125rem; font-weight: 600; }}
 
   /* ---- The generic social post inside the phone ---- */
   .st-key-post_card {{ border: 1px solid {RULE}; border-radius: 14px; padding: 12px; background: {SCREEN}; gap: 10px; }}
@@ -806,16 +807,28 @@ def progress_bar(fraction: float) -> None:
             f'<span class="lp-label">{words}</span></div>')
 
 
-def suggested_replies(options: list[str], key: str) -> str | None:
-    """Up to three tappable answers under the AI's latest message. Returns the one tapped, or None."""
+def answer_choices(options: list[str], key: str) -> str | None:
+    """The lead's answer to the AI's latest question, multiple-choice style.
+
+    Shows up to three answers to tap, one under the other, and always an "Other" box underneath
+    where the lead can type their own answer instead. Returns the answer given, or None.
+    """
     options = [option for option in options if option and option.strip()][:3]
-    if not options:
-        return None
     chosen = None
-    with st.container(key=f"replies_{key}", horizontal=True, wrap=True):
-        for number, option in enumerate(options):
-            if st.button(option.replace("$", "\\$"), key=f"reply_{key}_{number}"):
-                chosen = option
+    if options:
+        with st.container(key=f"replies_{key}", gap="small"):
+            for number, option in enumerate(options):
+                # "$" would start a maths formula in Streamlit's text, so it is escaped.
+                if st.button(option.replace("$", "\\$"), key=f"reply_{key}_{number}", width="stretch"):
+                    chosen = option
+    # A form sends its box only when the button is pressed (or Enter), and then empties it.
+    with st.form(f"other_{key}", border=False, clear_on_submit=True):
+        with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+            typed = st.text_input("Other" if options else "Your answer", key=f"other_text_{key}",
+                                  placeholder="Type your own answer", max_chars=500)
+            sent = st.form_submit_button("Send", key=f"other_send_{key}", icon=":material/send:")
+    if sent and typed.strip():
+        chosen = typed.strip()
     return chosen
 
 

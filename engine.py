@@ -12,7 +12,8 @@ import llm
 from models import DIMENSIONS, SIGNALS, Brief, ChatTurn, DimensionScore, Message, Offer, ScoreResult
 
 MAX_QUESTIONS = 8  # after this many AI questions (the opening one counts) the next message is the goodbye
-MAX_SUGGESTIONS = 3  # at most this many suggested replies under each AI message
+MAX_SUGGESTIONS = 3  # at most this many answer choices under each AI question
+CATCH_ALL_ANSWERS = {"other", "something else", "none of these", "none of the above"}  # the screen adds "Other"
 MIN_LEAD_WORDS = 25  # fewer words than this from the lead = not enough to score
 # The goodbye the code uses when it ends the chat itself because the AI kept asking questions.
 FINAL_REPLY = "Thank you, that is everything I wanted to ask. Thanks for taking the time to chat."
@@ -90,7 +91,8 @@ How to chat:
   say you do not have that detail.
 - suggested_replies: with every question, give two or three short answers the lead could tap, written in
   the lead's own voice, eight words at most each. They must differ in what they say, from a keen answer
-  to a hesitant one, so every kind of lead can find one close to their own.
+  to a hesitant one, so every kind of lead can find one close to their own. Do not add a catch-all such
+  as "Other" or "Something else": the screen always adds its own box for typing a different answer.
 - signals_known: list every signal the conversation has covered so far, including those covered in
   earlier messages, using exactly the five names above.
 - {progress}
@@ -120,10 +122,15 @@ def valid_signals(names: list[str]) -> list[str]:
 
 
 def tidy_suggestions(options: list[str]) -> list[str]:
-    """Drop empty and repeated suggestions, and keep at most MAX_SUGGESTIONS."""
+    """Drop empty, repeated and catch-all suggestions, and keep at most MAX_SUGGESTIONS.
+
+    A catch-all like "Other" is dropped because the screen always adds its own "Other" box.
+    """
     tidy: list[str] = []
     for option in options:
         option = " ".join(option.split())
+        if option.lower().strip(".…:! ") in CATCH_ALL_ANSWERS:
+            continue
         if option and option.lower() not in [t.lower() for t in tidy]:
             tidy.append(option)
     return tidy[:MAX_SUGGESTIONS]

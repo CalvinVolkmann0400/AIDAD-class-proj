@@ -3,7 +3,8 @@
 The steps, in order (docs/overhaul/contract.md, section 8):
   1. A made-up business's social post. Tapping its link counts one click (once per visit).
   2. Welcome: name, email and the privacy note.
-  3. The chat with the AI: a progress bar, suggested replies to tap, or free text.
+  3. The chat with the AI: a progress bar, and for each question a few answers to tap plus an "Other"
+     box for typing their own.
   4. When the chat ends: the score, the qualify gate (plain code), and the brief for the closer.
   5. Qualified: pick a time, book it, and see the confirmation.
   6. Not qualified: a polite "not the right fit right now" ending, with no booking.
@@ -114,12 +115,10 @@ def suggestions_for(lead: Lead) -> list[str]:
 
 
 def chat_step(lead: Lead) -> None:
-    conversation = st.container()  # drawn first, so the messages sit above the replies and the text box
+    conversation = st.container()  # drawn first, so the messages sit above the answer choices
     answer = None
-    if lead.messages[-1].role == "ai":
-        answer = ui.suggested_replies(suggestions_for(lead), key=f"s{len(lead.messages)}")
-    typed = st.chat_input("Type your reply", key="lead_reply")
-    answer = answer or typed
+    if lead.messages[-1].role == "ai":  # the AI asked something: offer the choices and the "Other" box
+        answer = ui.answer_choices(suggestions_for(lead), key=f"s{len(lead.messages)}")
     if answer:
         lead.messages.append(Message(role="lead", text=answer))
         storage.save_lead(lead)

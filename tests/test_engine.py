@@ -192,3 +192,8 @@ def test_brief_with_fake_ai_only_keeps_real_quotes():
     brief = engine.write_brief(OFFER, MESSAGES, score, client=PracticeClient())
     assert len(brief.summary_lines) == 3
     assert brief.key_quotes and all(engine.quote_is_real(q, MESSAGES) for q in brief.key_quotes)
+
+
+def test_a_catch_all_choice_is_dropped_because_the_screen_adds_other():
+    assert engine.tidy_suggestions(["Next month", "Other", "Something else…", "Not sure yet"]) == [
+        "Next month", "Not sure yet"]
