@@ -8,8 +8,11 @@ There are three tables:
 """
 
 import json
+import os
 import secrets
 import sqlite3
+import tempfile
+import threading
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -18,7 +21,8 @@ from models import Lead, Offer
 FOLDER = Path(__file__).parent
 OFFER_FILE = FOLDER / "offer.json"
 SAMPLE_FILE = FOLDER / "sample_data.json"
-DB_FILE = FOLDER / "sunsettr.db"
+# The database sits beside the code. If a host keeps that folder read-only, use its temporary folder instead.
+DB_FILE = (FOLDER if os.access(FOLDER, os.W_OK) else Path(tempfile.gettempdir())) / "sunsettr.db"
 
 CALL_SLOTS = ["10:00", "11:30", "14:00", "15:30"]  # the closer's daily call times
 CALL_TIMEZONE = "Eastern Time"  # the closer's time zone; every call time is shown in it
@@ -44,7 +48,8 @@ def save_offer(offer: Offer, path: Path = OFFER_FILE) -> None:
 
 # ---------- The database ----------
 
-_checked: set[str] = set()  # database files whose tables have already been checked in this run
+_checked: set[str] = set()  # database files whose tables have already been set up in this run
+_setup_lock = threading.Lock()  # lets only one visitor at a time set the tables up
 
 
 def _connect(db_file: Path) -> sqlite3.Connection:
@@ -52,7 +57,17 @@ def _connect(db_file: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(db_file)
     if str(db_file) in _checked:
         return connection
-    _checked.add(str(db_file))
+    # Two visitors can arrive at the same moment when the app starts. The lock makes the second one
+    # wait until the first has finished creating the tables, instead of finding a half-made database.
+    with _setup_lock:
+        if str(db_file) not in _checked:
+            _create_tables(connection)
+            _checked.add(str(db_file))  # marked only now, when the tables really exist
+    return connection
+
+
+def _create_tables(connection: sqlite3.Connection) -> None:
+    """Create the three tables if they are missing, and add any newer columns to an older database."""
     connection.executescript(
         """CREATE TABLE IF NOT EXISTS leads (
                id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE, name TEXT, created_at TEXT,
@@ -71,7 +86,6 @@ def _connect(db_file: Path) -> sqlite3.Connection:
                     connection.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass  # another browser tab added the column a moment earlier
-    return connection
 
 
 def _write_lead(connection: sqlite3.Connection, lead: Lead) -> None:

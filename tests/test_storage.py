@@ -188,3 +188,48 @@ def test_offer_file_round_trip(tmp_path):
 
 def test_real_offer_file_is_valid():
     assert storage.load_offer().business_name == "Maya Coaching"
+
+
+# ----- Starting up with several visitors at once (the bug that broke the first hosted deploy) -----
+
+import threading  # noqa: E402
+import time  # noqa: E402
+
+import pytest  # noqa: E402
+
+
+def test_a_second_visitor_waits_until_the_tables_exist(tmp_path, monkeypatch):
+    """Two visitors open the app at the same moment: the second must not find a half-made database."""
+    db = tmp_path / "test.db"
+    real_create = storage._create_tables
+    first_has_started = threading.Event()
+
+    def slow_create(connection):
+        first_has_started.set()
+        time.sleep(0.3)  # the first visitor is still creating the tables...
+        real_create(connection)
+
+    monkeypatch.setattr(storage, "_create_tables", slow_create)
+    first = threading.Thread(target=storage.get_setting, args=("anything", "", db))
+    first.start()
+    first_has_started.wait(timeout=5)
+    # ...when the second visitor arrives and asks for a setting. Without the lock it would query tables that do not exist yet.
+    assert storage.get_setting("sample_loaded_on", "none yet", db) == "none yet"
+    first.join()
+
+
+def test_a_failed_setup_is_tried_again_next_time(tmp_path, monkeypatch):
+    db = tmp_path / "test.db"
+    real_create = storage._create_tables
+    tries = []
+
+    def fail_the_first_time(connection):
+        tries.append(1)
+        if len(tries) == 1:
+            raise sqlite3.OperationalError("the disk was busy")
+        real_create(connection)
+
+    monkeypatch.setattr(storage, "_create_tables", fail_the_first_time)
+    with pytest.raises(sqlite3.OperationalError):
+        storage.count_clicks(db)
+    assert storage.count_clicks(db) == 0  # the second visit sets the tables up properly
