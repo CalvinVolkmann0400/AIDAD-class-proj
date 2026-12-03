@@ -12,6 +12,18 @@ A running list of things found during the UI overhaul that sit in Calvin's area 
 6. **Call times are plain text with one hard-coded time zone** (`"YYYY-MM-DD HH:MM"`, `storage.CALL_TIMEZONE`). Google Calendar needs time-zone-aware timestamps; storing UTC with the lead's zone alongside is the usual approach.
 7. **Sample data loads whenever the app opens** (`storage.ensure_sample_data`, called from `app.py`). With a shared hosted database that should be a one-off seed script instead.
 
+## Supabase database (2026-12-02)
+
+At Calvin's request an agent wrote the Supabase storage code, so notes 2, 3 and 5 above are now handled in `storage.py`:
+
+- **Note 2:** `storage.py` uses Supabase when a `DATABASE_URL` secret is set, and the local SQLite file otherwise (laptop and tests). The steps to create the project and add the secret are in `docs/hosting-and-sign-in.md`, Part 3. Those steps are yours.
+- **Note 3:** with Supabase, the owner's offer edits are saved in the database (`notes` table, name `offer_json`) instead of `offer.json`.
+- **Note 5:** on Supabase the double-booking check runs under a Postgres advisory lock (`pg_advisory_xact_lock`) inside one transaction. There is no unique constraint on the call time, because the sample leads' call times move every day and could collide with a real booking. With one closer that lock is enough; with several closers, switch to a unique constraint on (closer, call start time).
+- **Not yet proven:** the Supabase path has been tested only with a stand-in for Postgres (`tests/test_storage_supabase.py`). The first real connection is the real test: check Settings → Database on the hosted app.
+- **Still open (note 7):** sample data still loads when the app opens, once a day, into the same database as real leads (marked `is_sample`). Before real customers use it, turn that into a one-off seed step.
+- **Security:** the tables have row level security switched on with no policies, so Supabase's public web API cannot read them. The app connects with the database password, which bypasses that. If you later add Supabase Auth or call the tables from a browser, you will need real policies.
+- **Speed:** every storage call is one round trip to Supabase, and `get_lead` reads the whole leads table. Fine for a demo; with thousands of leads, query by id and cache per page run.
+
 ## Interfaces the UI will call (to be filled in at the contract stage)
 
 The full list is in [contract.md](contract.md). The parts that are yours to fill in:

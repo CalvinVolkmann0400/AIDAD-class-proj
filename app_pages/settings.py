@@ -53,6 +53,18 @@ else:
     st.write("No API key was found, so new chats use fixed scripted answers. "
              "Add `GEMINI_API_KEY` to the `.env` file (or the host's secrets) and restart the app.")
 
+# ----- Where the data is kept -----
+st.subheader("Database", anchor=False)
+if storage.uses_supabase():
+    st.badge("Supabase", icon=":material/database:", color="green")
+    st.write("Leads, link clicks, settings and the offer are saved in Supabase and kept when the app restarts. "
+             f"Saved right now: {len(storage.list_leads())} leads and {storage.count_clicks()} link clicks.")
+else:
+    st.badge("Local file", icon=":material/draft:", color="orange")
+    st.write("Leads, link clicks and settings are saved in a file next to the app (`sunsettr.db`). "
+             "On a hosted copy that file is cleared when the app restarts. To keep data permanently, "
+             "add `DATABASE_URL` to the host's secrets: see `docs/hosting-and-sign-in.md`.")
+
 # ----- Sign-in -----
 st.subheader("Sign-in", anchor=False)
 if auth.is_configured():

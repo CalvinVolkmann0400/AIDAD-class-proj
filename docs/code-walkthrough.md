@@ -9,7 +9,8 @@ A 30-second map first:
 - A page calls **`engine.py`** when it needs the AI (chat, score, brief), and **`metrics.py`** when it
   needs numbers (funnel, rates, upcoming calls).
 - `engine.py` builds a prompt and calls **`ask_ai()` in `llm.py`**, the only place that talks to Google.
-- **`models.py`** describes the data and **`storage.py`** saves it in a SQLite database.
+- **`models.py`** describes the data and **`storage.py`** saves it in a database (a SQLite file on a
+  laptop, Supabase on the hosted copy).
 
 ---
 
@@ -60,8 +61,19 @@ and the SQLite database (`sunsettr.db`).
 - `ensure_sample_data()` loads `sample_data.json` once a day. The file stores each call as "so many
   days from today", so the dashboards always have some upcoming calls and some past ones.
 - `sunsettr.db` is git-ignored: it is created the first time the app runs.
+- **Two databases, one set of functions.** A hosted copy forgets its files when it restarts, so there
+  the data goes to **Supabase**, a hosted Postgres database. `uses_supabase()` is true when a
+  `DATABASE_URL` secret is set. Every function opens the database through `_open()`, which hands
+  back either the SQLite file or a Supabase connection, so the SQL is written only once.
+  The differences are small and each sits in one place: Postgres marks a value's place with `%s`
+  instead of `?` (the `_QuestionMarks` class converts them), its tables are created by
+  `POSTGRES_SETUP`, and `book_call_time()` uses a Postgres lock instead of SQLite's.
+- **A connection pool** (`_postgres_pool()`): connecting to a database over the internet takes a
+  moment, so a few connections are opened once and reused by every visitor.
+- With Supabase, `save_offer()` keeps the owner's offer edits in the database too, because a
+  hosted copy would lose a changed `offer.json` on its next restart.
 
-**Try it.** `uv run python -c "import storage; print(len(storage.list_leads()), storage.count_clicks())"`.
+**Try it.** `uv run python -c "import storage; print(storage.database_kind(), len(storage.list_leads()), storage.count_clicks())"`.
 
 ---
 

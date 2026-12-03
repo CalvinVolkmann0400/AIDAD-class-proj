@@ -101,7 +101,8 @@ Overview or in Settings.
       |                  |                 |
    llm.py            storage.py  <---------+
   the ONE AI call     offer.json        what the AI may answer from
-  timeout, retries    sunsettr.db       SQLite: leads, link clicks, settings
+  timeout, retries    the database      leads, link clicks, settings: a local SQLite
+      |                                 file (sunsettr.db), or Supabase when hosted
       |               sample_data.json  the sample leads
   Google Gemini
   (free tier)
@@ -126,7 +127,9 @@ In a few sentences:
   models, and a clear error instead of a crash.
 - **`metrics.py`** turns the list of leads into the dashboard numbers. No AI, no screen code.
 - **`models.py`** describes the data with Pydantic. The AI must answer in JSON that fits these shapes.
-- **`storage.py`** reads and writes the offer file, the SQLite database and the settings.
+- **`storage.py`** reads and writes the offer file, the database and the settings. The database is a
+  local SQLite file on a laptop and in the tests, and Supabase (hosted Postgres) when a
+  `DATABASE_URL` secret is set, which is how the hosted copy keeps its leads across restarts.
 
 ## How the AI is used
 
@@ -180,7 +183,7 @@ booking.py           free times, booking and confirmation (simulated until Googl
 export.py            the brief as a text file, all leads as a CSV file
 llm.py               the single AI call (timeout, retries, errors)
 models.py            Pydantic data shapes
-storage.py           offer file, SQLite database, settings, sample data loading
+storage.py           offer file, database (SQLite or Supabase), settings, sample data loading
 fake_ai.py           scripted "practice mode" AI
 seed.py              made the original sample chats and briefs with the real AI
 offer.json           the offer the AI answers from, and the social post's caption

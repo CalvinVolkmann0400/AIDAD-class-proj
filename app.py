@@ -20,6 +20,11 @@ import ui
 # On a hosted copy the AI key comes from the host's secrets box instead of a local .env file.
 if not os.environ.get("GEMINI_API_KEY") and auth.secret("GEMINI_API_KEY"):
     os.environ["GEMINI_API_KEY"] = auth.secret("GEMINI_API_KEY")
+# The same goes for the address of the permanent database (Supabase). With no address, the app
+# saves to a local file instead (see storage.py). The tests set an empty address on purpose, and
+# "not in" respects that, so a test run can never pick up the real database.
+if "DATABASE_URL" not in os.environ and auth.secret("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = auth.secret("DATABASE_URL")
 
 # ----- Who is this? -----
 # st.session_state is Streamlit's memory between clicks, one per browser tab.
@@ -39,7 +44,17 @@ st.set_page_config(page_title="Sunsettr", page_icon=":material/wb_twilight:",
                    layout="wide" if role in ("closer", "owner") else "centered")
 
 # Make sure the sample leads are loaded, with dates placed around today.
-storage.ensure_sample_data(date.today())
+try:
+    storage.ensure_sample_data(date.today())
+except Exception as problem:
+    if not storage.uses_supabase():
+        raise  # a problem with the local file is a bug: show it in full
+    # The permanent database could not be reached. Say so plainly instead of showing a wall of code.
+    # Only the kind of problem is shown, never its text, because the text can contain the address.
+    st.error("The app could not reach its database, so nothing can be loaded or saved right now. "
+             "Check that the Supabase project is running and that `DATABASE_URL` in the app's secrets "
+             f"is the Session pooler address with the right password. (Problem type: {type(problem).__name__})")
+    st.stop()
 
 # ----- Each role gets its own list of pages. A page that is not in the list cannot be opened. -----
 lead_file = st.Page("app_pages/lead_file.py", title="Lead file", icon=":material/person:",

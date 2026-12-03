@@ -12,6 +12,7 @@ These rules apply to every coding agent (Claude Code, Codex, Cursor and others) 
 ## Ownership
 
 - **Calvin** owns hosting (Vercel and Supabase), the Google Calendar and Gmail connection on the closer account, how the chatbot adapts its questions, and the chatbot actually ending the chat and booking the call. Do not build those parts. Build the screens and the interfaces his code plugs into, with a simulated version so the demo works without his parts.
+- **One exception, made by Calvin on 2026-12-02:** he asked an agent to write the Supabase database code. It lives in `storage.py`, which uses Supabase when a `DATABASE_URL` secret is set and a local SQLite file otherwise. Agents may maintain that code. Calvin still owns the Supabase account, the project and its secrets: never create, change or read those.
 - Anything you notice that belongs to Calvin goes in [docs/overhaul/notes-for-calvin.md](docs/overhaul/notes-for-calvin.md), not into the code.
 
 ## Where things are explained
