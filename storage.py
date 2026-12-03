@@ -186,7 +186,7 @@ def _postgres_pool():
 # What the database's own error text means, in plain words. Checked from top to bottom.
 CONNECTION_CLUES = [
     ("password authentication failed", "The password in the address is wrong. Reset the database password in "
-     "Supabase (Project Settings, Database) and put the new one in the address."),
+     "Supabase (Database in the left sidebar, then Settings) and put the new one in the address."),
     ("tenant or user not found", "Supabase does not recognise the project named in the address, or the project is "
      "paused. Open the project on supabase.com (click Restore if it is paused), then copy the Session pooler "
      "string again from the Connect button."),

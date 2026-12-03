@@ -224,7 +224,7 @@ it into a chat, an email or a file in the project folder.
 - **Supabase shows a note that the tables have "row level security" on with no policies.** That is
   on purpose: it closes Supabase's public web API for these tables. The app is not affected, because
   it connects with the database password.
-- **Forgot the password?** In Supabase, open **Project Settings → Database → Reset database
+- **Forgot the password?** In Supabase, click **Database** in the left sidebar, then **Settings** → **Reset database
   password**, then update the address in the app's secrets.
 
 ### If something goes wrong
